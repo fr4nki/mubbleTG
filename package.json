@@ -1,0 +1,33 @@
+{
+  "name": "mubble-tg",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram to torrent client bridge with download management and a lightweight web UI",
+  "license": "MIT",
+  "engines": {
+    "node": "26.15.0"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/main.ts | pino-pretty --translateTime SYS:HH:MM:ss --ignore pid,hostname",
+    "start": "node --env-file-if-exists=.env src/main.ts",
+    "typecheck": "tsc",
+    "lint": "biome check",
+    "lint:fix": "biome check --write"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.12",
+    "@picocss/pico": "2.1.1",
+    "grammy": "1.48.0",
+    "hono": "5.0.3",
+    "htmx.org": "2.0.11",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "26.6.12",
+    "pino-pretty": "13.2.0",
+    "typescript": "7.0.2"
+  }
+}
