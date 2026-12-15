@@ -1,10 +1,14 @@
-import type { TorrentClientSettings } from '../../../torrent-client/index.ts';
+import type { z } from 'zod';
+import type { TorrentClientType } from '../../../torrent-client/index.ts';
+import type { TorrentClientFormSchema } from './schema.ts';
 
 export type TorrentClientFormValues = {
-  type: TorrentClientSettings['type'];
+  type: TorrentClientType;
   url: string;
   username: string;
 };
+
+export type TorrentClientForm = z.infer<typeof TorrentClientFormSchema>;
 
 export type SettingsPageState = {
   notice?: string;
@@ -17,6 +21,7 @@ export type SettingsPageState = {
     savedUrl?: string;
     values: TorrentClientFormValues;
     hasPassword: boolean;
+    hasApiKey: boolean;
     error?: string;
   };
 };

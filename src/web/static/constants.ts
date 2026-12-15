@@ -9,6 +9,7 @@ export const ASSETS: Record<string, Asset> = {
     'text/css; charset=utf-8',
   ),
   '/static/theme.js': loadAsset('./theme.js', 'text/javascript; charset=utf-8'),
+  '/static/settings.js': loadAsset('./settings.js', 'text/javascript; charset=utf-8'),
   '/static/app.css': loadAsset('./app.css', 'text/css; charset=utf-8'),
   // Browsers and the web manifest look for icons at the site root.
   '/favicon.ico': loadAsset('./favicon/favicon.ico', 'image/x-icon'),

@@ -117,3 +117,18 @@ button.icon svg {
 .add-form {
   margin-bottom: 0;
 }
+
+/* "or" between two ways to log in, with a line on each side. */
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--pico-muted-color);
+}
+
+.or-divider::before,
+.or-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--pico-muted-border-color);
+}

@@ -53,10 +53,7 @@ test('asks the torrent client whether each folder exists', async () => {
     `/destinations/${unreachable.idOf('/media/tv')}/status`,
   );
   assert.equal(response.status, 200);
-  assert.match(
-    await response.text(),
-    /data-tooltip="The client is unreachable[^"]*">error<\/strong>/,
-  );
+  assert.match(await response.text(), /data-tooltip="Transmission is unreachable">error<\/strong>/);
 
   assert.match(await get(configured.app, '/destinations/999/status'), /no longer configured/);
 });

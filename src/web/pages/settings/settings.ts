@@ -4,6 +4,7 @@ import type { AppEnv, SettingsPageDependencies } from '../../types.ts';
 import { describeTorrentClientError } from '../helpers.ts';
 import {
   describeBotError,
+  invalidUrlError,
   noticeFromQuery,
   stateFromSettings,
   telegramStatus,
@@ -13,8 +14,6 @@ import {
 import { TelegramFormSchema, TorrentClientFormSchema } from './schema.ts';
 import type { TorrentClientFormValues } from './types.ts';
 import { settingsPage, statusLine } from './views.ts';
-
-const INVALID_URL_ERROR = 'Enter the full RPC URL, e.g. http://transmission:9091/transmission/rpc';
 
 export const createSettingsRoutes = ({
   settings,
@@ -89,13 +88,21 @@ export const createSettingsRoutes = ({
         );
 
       const form = TorrentClientFormSchema.safeParse(await c.req.parseBody());
-      if (!form.success) return renderError(INVALID_URL_ERROR, state.torrentClient.values);
+      if (!form.success) {
+        const { values } = state.torrentClient;
+        return renderError(invalidUrlError(values.type), values);
+      }
       const values = { type: form.data.type, url: form.data.url, username: form.data.username };
 
       const candidate = TorrentClientSettingsSchema.safeParse(
         toTorrentClientSettings(form.data, current.torrentClient),
       );
-      if (!candidate.success) return renderError(INVALID_URL_ERROR, values);
+      if (!candidate.success) {
+        // Only Deluge requires a password; anything else wrong here is the URL.
+        const field = candidate.error.issues[0]?.path[0];
+        const error = field === 'password' ? 'Enter the password' : invalidUrlError(values.type);
+        return renderError(error, values);
+      }
 
       try {
         const info = await checkTorrentClient(candidate.data);

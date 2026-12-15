@@ -7,6 +7,7 @@ const SECRET_FIELDS = [
   'passwordHash',
   'token',
   'telegramBotToken',
+  'apiKey',
   'headers.authorization',
   'headers.cookie',
 ];

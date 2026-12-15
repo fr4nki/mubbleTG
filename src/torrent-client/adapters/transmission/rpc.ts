@@ -1,13 +1,19 @@
+import { MIN_CLIENT_VERSIONS } from '../../constants.ts';
 import { TorrentClientError } from '../../errors.ts';
+import { REQUEST_TIMEOUT_MS } from '../constants.ts';
 import { basicAuthorization } from './helpers/index.ts';
 import { RpcEnvelopeSchema } from './schema.ts';
 import type { RpcCall, TransmissionSettings } from './types.ts';
 
 const SESSION_ID_HEADER = 'X-Transmission-Session-Id';
 const RPC_VERSION_HEADER = 'X-Transmission-Rpc-Version';
-const REQUEST_TIMEOUT_MS = 10_000;
 
 export const createRpc = (settings: TransmissionSettings): RpcCall => {
+  const wrongUrl = () =>
+    new TorrentClientError(
+      'unreachable',
+      `No Transmission RPC at ${settings.url}: the URL should end with /transmission/rpc`,
+    );
   const authorization =
     settings.username === undefined
       ? undefined
@@ -30,10 +36,8 @@ export const createRpc = (settings: TransmissionSettings): RpcCall => {
     } catch (error) {
       throw new TorrentClientError(
         'unreachable',
-        `Transmission is unreachable at ${settings.url}`,
-        {
-          cause: error,
-        },
+        `Transmission is unreachable at ${settings.url}: check the URL and that it is running`,
+        { cause: error },
       );
     }
   };
@@ -44,7 +48,10 @@ export const createRpc = (settings: TransmissionSettings): RpcCall => {
     const response = await send(body);
     if (response.status !== 409) return response;
     if (!response.headers.has(RPC_VERSION_HEADER)) {
-      throw new TorrentClientError('unsupported', 'Transmission 4.1 or newer is required');
+      throw new TorrentClientError(
+        'unsupported',
+        `Transmission ${MIN_CLIENT_VERSIONS.transmission} or newer is required`,
+      );
     }
     sessionId = response.headers.get(SESSION_ID_HEADER) ?? '';
     return send(body);
@@ -58,9 +65,10 @@ export const createRpc = (settings: TransmissionSettings): RpcCall => {
     if (response.status === 401 || response.status === 403) {
       throw new TorrentClientError(
         'unauthorized',
-        `Transmission denied access (HTTP ${response.status})`,
+        'Transmission rejected the username or password',
       );
     }
+    if (response.status === 404) throw wrongUrl();
     if (!response.ok) {
       throw new TorrentClientError(
         'rejected',
@@ -68,7 +76,10 @@ export const createRpc = (settings: TransmissionSettings): RpcCall => {
       );
     }
 
-    const envelope = RpcEnvelopeSchema.safeParse(await response.json().catch(() => undefined));
+    // A page instead of JSON: the URL points at something other than the RPC endpoint.
+    const json: unknown = await response.json().catch(() => undefined);
+    if (json === undefined) throw wrongUrl();
+    const envelope = RpcEnvelopeSchema.safeParse(json);
     if (!envelope.success) {
       throw new TorrentClientError('rejected', `Unexpected response to ${method}`, {
         cause: envelope.error,

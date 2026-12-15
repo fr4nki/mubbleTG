@@ -1,6 +1,14 @@
 import { html } from 'hono/html';
+import type { TorrentClientType } from '../../../torrent-client/index.ts';
 import { layout } from '../../layout/index.ts';
-import { CLIENT_LABELS } from './constants.ts';
+import {
+  CLIENT_LABELS,
+  CLIENT_TYPES,
+  CLIENT_URL_EXAMPLES,
+  KEEP_SECRET_PLACEHOLDER,
+  LOGIN_FIELD_CLIENTS,
+} from './constants.ts';
+import { clientRequirement } from './helpers.ts';
 import type { ConnectionStatus, SettingsPageState } from './types.ts';
 
 // Rendered immediately; htmx replaces it with the live status once the page has loaded.
@@ -53,39 +61,58 @@ const telegramSection = (telegram: SettingsPageState['telegram']) => html`<artic
   ${collapsible(Boolean(telegram.tokenMask), Boolean(telegram.error), 'Change token', telegramForm(telegram))}
 </article>`;
 
+// settings.js reads the data attributes to update the example, the note and the fields on change.
+const clientOption = (type: TorrentClientType, selected: TorrentClientType) =>
+  html`<option value="${type}" ${type === selected ? 'selected' : ''}
+    data-placeholder="${CLIENT_URL_EXAMPLES[type]}" data-hint="${clientRequirement(type)}">
+    ${CLIENT_LABELS[type]}
+  </option>`;
+
+const loginFieldAttributes = (field: keyof typeof LOGIN_FIELD_CLIENTS, type: TorrentClientType) => {
+  const clients = LOGIN_FIELD_CLIENTS[field];
+  return html`data-clients="${clients.join(' ')}" ${clients.includes(type) ? '' : 'hidden'}`;
+};
+
 const torrentClientForm = ({
   values,
   hasPassword,
+  hasApiKey,
   error,
 }: SettingsPageState['torrentClient']) => html`<form method="post" action="/settings/torrent-client">
     <label>
       Client
-      <select name="type">
-        ${Object.entries(CLIENT_LABELS).map(
-          ([value, label]) =>
-            html`<option value="${value}" ${value === values.type ? 'selected' : ''}>${label}</option>`,
-        )}
+      <select name="type" data-client-select>
+        ${CLIENT_TYPES.map((type) => clientOption(type, values.type))}
       </select>
     </label>
     <label>
-      RPC URL
+      URL
       <input name="url" type="url" required value="${values.url}"
-        placeholder="http://transmission:9091/transmission/rpc">
+        placeholder="${CLIENT_URL_EXAMPLES[values.type]}" aria-describedby="client-hint">
+      <small id="client-hint" data-client-hint>${clientRequirement(values.type)}</small>
     </label>
     <div class="grid">
-      <label>
+      <label ${loginFieldAttributes('username', values.type)}>
         Username
         <input name="username" autocomplete="off" value="${values.username}">
       </label>
       <label>
         Password
         <input name="password" type="password" autocomplete="new-password"
-          placeholder="${hasPassword ? 'leave empty to keep the current one' : ''}">
+          placeholder="${hasPassword ? KEEP_SECRET_PLACEHOLDER : ''}">
       </label>
     </div>
+    <p class="or-divider" ${loginFieldAttributes('apiKey', values.type)}>or</p>
+    <label ${loginFieldAttributes('apiKey', values.type)}>
+      API key
+      <input name="apiKey" type="password" autocomplete="off" aria-describedby="api-key-hint"
+        placeholder="${hasApiKey ? KEEP_SECRET_PLACEHOLDER : ''}">
+      <small id="api-key-hint">qBittorrent 5.2 or newer</small>
+    </label>
     ${error ? html`<p role="alert"><mark>${error}</mark></p>` : ''}
     <button type="submit">Check and save</button>
-  </form>`;
+  </form>
+  <script src="/static/settings.js" defer></script>`;
 
 const torrentClientSection = (client: SettingsPageState['torrentClient']) => html`<article>
   <header><h2>Torrent client</h2></header>

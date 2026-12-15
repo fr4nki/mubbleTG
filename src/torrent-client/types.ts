@@ -3,6 +3,8 @@ import type { TorrentClientSettingsSchema } from './schema.ts';
 
 export type TorrentClientSettings = z.infer<typeof TorrentClientSettingsSchema>;
 
+export type TorrentClientType = TorrentClientSettings['type'];
+
 export type TorrentSource =
   | { kind: 'file'; data: Uint8Array; infoHash: string; name: string }
   | { kind: 'magnet'; uri: string; infoHash: string; name?: string };

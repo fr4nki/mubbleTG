@@ -68,13 +68,16 @@ test('checks the torrent client before saving and never renders the password', a
 test('does not save settings the client rejects and keeps the entered values', async () => {
   const { app, settings } = setupSettingsApp({
     checkTorrentClient: async () => {
-      throw new TorrentClientError('unauthorized', 'HTTP 401');
+      throw new TorrentClientError(
+        'unauthorized',
+        'Transmission rejected the username or password',
+      );
     },
   });
   const response = await post(app, '/settings/torrent-client', CLIENT_FORM);
   assert.equal(response.status, 422);
   const page = await response.text();
-  assert.match(page, /Invalid username or password/);
+  assert.match(page, /Transmission rejected the username or password/);
   assert.match(page, /value="http:\/\/transmission:9091\/transmission\/rpc"/);
   assert.equal(settings.get().torrentClient, undefined);
 });
@@ -90,14 +93,17 @@ test('an empty password keeps the stored one only for the same login', async () 
   assert.equal(clientChecks.at(-1)?.password, undefined);
 });
 
-test('rejects an invalid RPC address without contacting the client', async () => {
+test('rejects an invalid URL without contacting the client', async () => {
   const { app, clientChecks } = setupSettingsApp();
   const response = await post(app, '/settings/torrent-client', {
     ...CLIENT_FORM,
     url: 'transmission',
   });
   assert.equal(response.status, 422);
-  assert.match(await response.text(), /Enter the full RPC URL/);
+  assert.match(
+    await response.text(),
+    /Enter the full URL, e\.g\. http:\/\/transmission:9091\/transmission\/rpc/,
+  );
   assert.deepEqual(clientChecks, []);
 });
 
@@ -127,11 +133,22 @@ test('torrent client status: not configured, connected with version, or the erro
 
   const down = setupSettingsApp({
     checkTorrentClient: async () => {
-      throw new TorrentClientError('unreachable', 'connection refused');
+      throw new TorrentClientError('unreachable', 'Transmission is unreachable at …');
     },
   });
   down.settings.set('torrentClient', client);
-  assert.match(await status(down.app), /error<\/strong> · The client is unreachable/);
+  assert.match(await status(down.app), /error<\/strong> · Transmission is unreachable at …/);
+
+  const refusing = setupSettingsApp({
+    checkTorrentClient: async () => {
+      throw new TorrentClientError('rejected', 'Unexpected response to app/version');
+    },
+  });
+  refusing.settings.set('torrentClient', client);
+  assert.match(
+    await status(refusing.app),
+    /The client rejected the request: Unexpected response to app\/version/,
+  );
 });
 
 test('restarts the bot when the token is saved or deleted, not when it is rejected', async () => {

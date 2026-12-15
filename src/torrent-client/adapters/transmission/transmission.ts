@@ -1,6 +1,8 @@
+import { MIN_CLIENT_VERSIONS } from '../../constants.ts';
 import { TorrentClientError } from '../../errors.ts';
 import type { TorrentClient } from '../../types.ts';
-import { compareVersions, toTorrentStatus } from './helpers/index.ts';
+import { compareVersions } from '../helpers/index.ts';
+import { toTorrentStatus } from './helpers/index.ts';
 import { createRpc } from './rpc.ts';
 import {
   EmptyResultSchema,
@@ -36,7 +38,7 @@ export const createTransmissionClient = (settings: TransmissionSettings): Torren
       if (compareVersions(session.rpc_version_semver, MIN_RPC_VERSION) < 0) {
         throw new TorrentClientError(
           'unsupported',
-          `Transmission 4.1 or newer is required, got ${session.version}`,
+          `Transmission ${MIN_CLIENT_VERSIONS.transmission} or newer is required, got ${session.version}`,
         );
       }
       return {

@@ -1,10 +1,14 @@
 import type { Settings } from '../../../database/index.ts';
 import type { BotInfoResult } from '../../../telegram/index.ts';
-import type { TorrentClientSettings } from '../../../torrent-client/index.ts';
+import {
+  MIN_CLIENT_VERSIONS,
+  type TorrentClientSettings,
+  type TorrentClientType,
+} from '../../../torrent-client/index.ts';
 import type { SettingsPageDependencies } from '../../types.ts';
 import { describeTorrentClientError } from '../helpers.ts';
-import { CLIENT_LABELS } from './constants.ts';
-import type { ConnectionStatus, SettingsPageState } from './types.ts';
+import { CLIENT_LABELS, CLIENT_URL_EXAMPLES } from './constants.ts';
+import type { ConnectionStatus, SettingsPageState, TorrentClientForm } from './types.ts';
 
 const BOT_ERRORS: Record<Extract<BotInfoResult, { ok: false }>['reason'], string> = {
   invalid: 'Telegram rejected the token',
@@ -15,18 +19,53 @@ export const maskToken = (token: string): string => `${token.split(':', 1)[0]}:â
 
 export const describeBotError = (reason: keyof typeof BOT_ERRORS): string => BOT_ERRORS[reason];
 
-// The stored password is reused only for the same login, so it is never sent on behalf of another user.
+export const clientRequirement = (type: TorrentClientType): string =>
+  `${CLIENT_LABELS[type]} ${MIN_CLIENT_VERSIONS[type]} or newer`;
+
+export const invalidUrlError = (type: TorrentClientType): string =>
+  `Enter the full URL, e.g. ${CLIENT_URL_EXAMPLES[type]}`;
+
+const withLogin = (
+  form: TorrentClientForm,
+  current: { username?: string; password?: string } | undefined,
+) =>
+  form.username
+    ? {
+        username: form.username,
+        password:
+          form.password || (current?.username === form.username ? current.password : undefined),
+      }
+    : {};
+
+// An empty secret field keeps the stored secret, but never sends it anywhere new: a password only
+// to the same client with the same login, an API key or Deluge's password only to the same URL.
 export const toTorrentClientSettings = (
-  form: { type: string; url: string; username: string; password: string },
+  form: TorrentClientForm,
   current: TorrentClientSettings | undefined,
-) => ({
-  type: form.type,
-  url: form.url,
-  ...(form.username && {
-    username: form.username,
-    password: form.password || (current?.username === form.username ? current.password : undefined),
-  }),
-});
+) => {
+  const { url } = form;
+  switch (form.type) {
+    case 'transmission':
+      return {
+        type: form.type,
+        url,
+        ...withLogin(form, current?.type === form.type ? current : undefined),
+      };
+    case 'qbittorrent': {
+      const same = current?.type === form.type ? current : undefined;
+      const keptKey = !form.username && same?.url === url ? same.apiKey : undefined;
+      const apiKey = form.apiKey || keptKey;
+      // With an API key the login isn't used, so it isn't kept either.
+      return apiKey
+        ? { type: form.type, url, apiKey }
+        : { type: form.type, url, ...withLogin(form, same) };
+    }
+    case 'deluge': {
+      const same = current?.type === form.type && current.url === url ? current : undefined;
+      return { type: form.type, url, password: form.password || same?.password };
+    }
+  }
+};
 
 export const stateFromSettings = ({
   telegramBotToken,
@@ -38,9 +77,10 @@ export const stateFromSettings = ({
     values: {
       type: torrentClient?.type ?? 'transmission',
       url: torrentClient?.url ?? '',
-      username: torrentClient?.username ?? '',
+      username: (torrentClient && 'username' in torrentClient && torrentClient.username) || '',
     },
     hasPassword: Boolean(torrentClient?.password),
+    hasApiKey: torrentClient?.type === 'qbittorrent' && Boolean(torrentClient.apiKey),
   },
 });
 
