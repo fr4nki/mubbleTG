@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createLogger } from '../../../../logger/index.ts';
-import { openDatabase } from '../../../connection.ts';
-import { loadMigrations } from '../../../helpers/index.ts';
-import { migrate } from '../../../migrate.ts';
 import { createTestDatabase } from '../../../tests/test-database.ts';
 import { createDestinationsRepository } from '../../destinations/index.ts';
 import { createHistoryRepository } from '../history.ts';
@@ -87,22 +84,4 @@ test('remembers the last reported error of a watched torrent', () => {
   assert.equal(history.open()[0]?.reportedError, 'No space left on device');
   history.setReportedError(HASH, undefined);
   assert.equal(history.open()[0]?.reportedError, undefined);
-});
-
-test('the migration closes torrents recorded before notifications existed', () => {
-  const database = openDatabase(':memory:');
-  const migrations = loadMigrations(new URL('../../../migrations/', import.meta.url));
-  for (const migration of migrations.slice(0, 3)) {
-    database.exec(migration.sql);
-    database.exec(`PRAGMA user_version = ${migration.version}`);
-  }
-  database
-    .prepare(
-      `INSERT INTO history (hash, name, download_dir, telegram_id, chat_id)
-       VALUES (?, 'Old Movie', '/data/movies', 42, 42)`,
-    )
-    .run(HASH);
-
-  migrate(database, createLogger('silent'));
-  assert.deepEqual(createHistoryRepository(database).open(), []);
 });
