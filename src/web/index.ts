@@ -1,1 +1,2 @@
-export { createApp } from './app.ts';
+export type { WebDependencies } from './types.ts';
+export { createApp } from './web.ts';

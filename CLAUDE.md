@@ -6,8 +6,9 @@ Telegram bot that adds torrents to Transmission into a chosen folder, plus a min
 
 - **Every module is a directory with an `index.ts` barrel.** Outside the module, import it only through its `index.ts`; bypassing the barrel is not allowed. Inside a module, files import each other directly.
 - **Always separate logic: one responsibility per file.** Schemas, loaders, types, helpers, routes — each in its own file. Never, under any circumstances, lump everything into one file.
-- **Helpers go in separate files too**, never inside files with the main logic.
-- **Types live in `types.ts`, never next to logic.** A type used only inside its own file may stay there. As soon as another file in the same directory uses it, move it to that directory's `types.ts`. If it's used from a different directory, lift it to the `types.ts` one level up — the nearest common parent of all its users.
+- **The main file of a module is named after its directory** (`config/config.ts`, `logger/logger.ts`, `database/database.ts`) and is exported through the barrel.
+- **Helpers live either in `helpers.ts`** (same idea as `types.ts`) **or in a `helpers/` directory**: one `helpers/{name}.ts` per helper plus a `helpers/index.ts` barrel; the rest of the module imports them only through that barrel. Never put helpers inside files with the main logic.
+- **Types live in `types.ts`, constants in `constants.ts` — never next to logic.** The same placement rule applies to both. A type or constant used only inside its own file may stay there. As soon as another file in the same directory uses it, move it to that directory's `types.ts` / `constants.ts`. If it's used from a different directory, lift it one level up — to the nearest common parent of all its users. Zod schemas are not constants: they live in `schema.ts`.
 
 ```ts
 // Bad — the type sits next to logic and other files import it from there:
@@ -20,23 +21,35 @@ export const loadAsset = (specifier: string, type: string): Asset => ({
 // Good:
 // web/static/types.ts
 export type Asset = { body: Uint8Array<ArrayBuffer>; type: string };
-// web/static/load-asset.ts
+// web/static/helpers.ts
 import type { Asset } from './types.ts';
 ```
 
-Example — the config module:
+Examples:
 
 ```
 src/config/
-  schema.ts   zod schema for environment variables
-  types.ts    Env and Config types
-  config.ts   loadConfigOrExit(): validates env; on failure logs all errors and exits with code 1
-  index.ts    barrel: the module's public API
+  config.ts     main file: loadConfigOrExit() validates env; on failure logs all errors and exits with code 1
+  schema.ts     zod schema for environment variables
+  types.ts      Env and Config types
+  index.ts      barrel: the module's public API
+
+src/database/
+  database.ts   main file: initDatabaseOrExit()
+  connection.ts openDatabase()
+  migrate.ts    migrate()
+  helpers/
+    load-migrations.ts
+    read-user-version.ts
+    run-in-transaction.ts
+    index.ts    barrel for helpers
+  types.ts
+  index.ts
 ```
 
 ## Language
 
-English only for: code comments, comments in config files (e.g. `.env.example`), everything printed to the console (logs, error messages), and this file.
+Everything is in English: UI texts (web pages, bot messages), code comments, comments in config files (e.g. `.env.example`), everything printed to the console (logs, error messages), and this file. The only exception is test data that deliberately checks non-ASCII handling.
 
 ## Code comments
 
@@ -59,7 +72,18 @@ English only for: code comments, comments in config files (e.g. `.env.example`),
 - TypeScript runs without a build step (Node strips types), so:
   - imports always include the `.ts` extension; a barrel is imported as `./dir/index.ts`;
   - no `enum`, no constructor parameter properties, no JSX (`erasableSyntaxOnly` in tsconfig).
-- After changes, run `npm run typecheck` and `npm run lint` (Biome: formatting, lint, import order; `npm run lint:fix` applies safe fixes).
-- Logging: pino via `src/logger` only, never `console.*`. Logs are JSON; `npm run dev` pipes them through pino-pretty.
+- After changes, run `npm run typecheck`, `npm run lint` (Biome: formatting, lint, import order; `npm run lint:fix` applies safe fixes) and `npm test`.
+- Tests: built-in `node:test`. A test lives next to the code it tests, inside a `tests/` directory: `source/source.ts` → `source/tests/source.test.ts`. Test-only helpers (fakes, fixtures) go into the same `tests/` directory. `tests/` directories are not modules: no barrel, no main file.
+- Torrent clients: the rest of the app talks only to the `TorrentClient` interface from `src/torrent-client`; each client is an adapter in `src/torrent-client/adapters/`. Only Transmission (4.1+, JSON-RPC 2.0) exists now; qBittorrent and Deluge will be added later, so nothing outside an adapter may depend on client-specific behavior. Torrents are identified by info hash, never by a client's internal id.
+- Logging: pino via `src/logger` only, never `console.*`. Exception: CLI scripts in `scripts/` print their result with `process.stdout.write`. Logs are JSON; `npm run dev` pipes them through pino-pretty.
 - Dependencies: only popular, well-established packages; exact versions (`save-exact=true`).
+- Auth: `src/auth` is the core (argon2id via built-in `node:crypto`, sessions, login throttling) and knows nothing about HTTP; `src/web/auth` is the HTTP layer (cookie, login/logout routes). Web admins (`admins` table) and Telegram users (`telegram_users`) are different entities. Every non-GET request must carry `Origin` equal to `PUBLIC_URL`.
+- Web pages: one directory per page in `src/web/pages/<page>/` — routes in `<page>.ts`, templates in `views.ts`, form schemas in `schema.ts`. Calls to the outside world (Telegram, torrent client) are passed into `createApp` as dependencies, so web tests use stubs and need no network. Secrets (bot token, client password) are never rendered into HTML.
+- Bot texts: every message the bot sends lives in `BOT_TEXTS` in `src/telegram/texts.ts`, never inline in the code, so the wording is edited in one place. This file is the one exception to the `constants.ts` rule.
+- Bot (`src/bot`, grammY, long polling): answers only private chats of users in `telegram_users`, everyone else gets silence. Torrents are not stored anywhere: the bot's question with folder buttons replies to the user's message, and a button press reads that original message back (`reply_to_message`); the .torrent file is downloaded only after a folder is chosen. Button data is `folder:<destination id>`, `default` (the client's own folder, offered only when no destination exists) or `cancel`; moving an added torrent carries its info hash instead: `move:<hash>`, `moveto:<destination id>:<hash>`, `movecancel:<hash>`. Handlers are tested on fake updates with the grammY API replaced by a transformer, no network.
+- Runtime (`src/runtime`): owns the bot's lifecycle. A token change on the Settings page restarts the bot in-process; startup checks (Telegram, torrent client, destination folders) only log warnings, so the web UI stays up to fix them; SIGTERM/SIGINT stop the bot, the web server and the database in that order.
+- Notifier (`src/notifier`): once a minute it asks the torrent client about the torrents in `history` that are still open (`closed_at IS NULL`) and replies to the bot's "✅ name → folder" message (`message_id`): finished → "Downloaded" and the row is closed; removed from the client → a message and the row is closed; an error → a message once per distinct error (`reported_error`). Rounds never overlap; a message Telegram didn't take is retried next round.
+- Logs never contain secrets: pino redacts secret fields, and the error serializer strips bot tokens that grammY puts into request URLs.
+- Database access: SQL lives only in `src/database/repositories/`; the rest of the app works with the objects from `createRepositories()` and never touches SQL or row types. Destination order is the `position` column, changed only through `reorder(ids)`. Destination paths come only from the `DESTINATIONS` env variable: `sync(paths)` applies it on start, and the web UI changes only how folders look on their buttons (label, optional emoji icon) and their order. Whether a folder exists is asked of the torrent client (`directoryExists`), because the client writes there from its own filesystem; this service mounts no media folders.
+- Database: built-in `node:sqlite`. Schema changes only via a new numbered file in `src/database/migrations/` (`NNN-name.sql`, no gaps); never edit a migration that has already been applied.
 - Environment variables are defined in `src/config/schema.ts`. A variable without `.default()` is required: the service won't start without it. Add new variables to `.env.example`.

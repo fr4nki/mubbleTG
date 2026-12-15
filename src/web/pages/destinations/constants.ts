@@ -1,0 +1,27 @@
+// Emoji offered for folder buttons: media kinds first, then the rest of a typical downloads drive.
+// With the "no icon" tile that makes 24, which wraps into even rows of 12, 8, 6 or 4.
+export const DESTINATION_ICONS = [
+  '🎬',
+  '🎞️',
+  '📺',
+  '🍿',
+  '🎥',
+  '📼',
+  '🧸',
+  '🎵',
+  '🎧',
+  '🎙️',
+  '📚',
+  '🎮',
+  '🕹️',
+  '💿',
+  '💾',
+  '📱',
+  '📷',
+  '🎓',
+  '🎨',
+  '⚽',
+  '📦',
+  '📁',
+  '⭐',
+];

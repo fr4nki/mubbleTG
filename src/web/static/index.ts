@@ -1,1 +1,1 @@
-export { staticRoutes } from './routes.ts';
+export { staticRoutes } from './static.ts';

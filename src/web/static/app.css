@@ -1,0 +1,119 @@
+:root {
+  --app-small-control-height: 2rem;
+}
+
+/* The scrollbar is always there, so the page doesn't shift sideways when a form unfolds. */
+html {
+  overflow-y: scroll;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: var(--app-small-control-height);
+}
+
+.actions > * {
+  margin-bottom: 0;
+}
+
+/* Pico's "nav li button" rule outranks a bare class, so buttons in the header need the nav variant. */
+button.small,
+nav li button.small {
+  height: var(--app-small-control-height);
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+/* Pico has no danger variant; its :hover/:focus rules would otherwise repaint the button in primary color. */
+button.danger,
+button.danger:is(:hover, :active, :focus) {
+  --pico-background-color: var(--pico-del-color);
+  --pico-border-color: var(--pico-del-color);
+  --pico-color: #fff;
+}
+
+button.danger:is(:hover, :active) {
+  filter: brightness(0.9);
+}
+
+/* Pico stretches every submit button to full width, which pushes it out of the dialog footer row. */
+dialog > article > footer button[type="submit"] {
+  width: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+button.icon,
+nav li button.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--app-small-control-height);
+  padding: 0;
+}
+
+/* Fixed even size: the 2rem button is always an even number of pixels, so the icon lands on whole pixels. */
+button.icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Equal-width columns, so Auto, Light and Dark get the same size regardless of label length. */
+.theme-switcher {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+.theme-switcher button.small {
+  padding-inline: 0.5rem;
+}
+
+.icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+/* The radio itself stays focusable for the keyboard; its label is what you see and click. */
+.icon-picker input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+/* Pico spaces radio labels apart with a selector this one must match to override. */
+.icon-picker [type="radio"] + label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0;
+  border: var(--pico-border-width) solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.icon-picker input:checked + label {
+  border-color: var(--pico-primary-border);
+  background-color: var(--pico-primary-focus);
+}
+
+.icon-picker input:focus-visible + label {
+  outline: var(--pico-outline-width) solid var(--pico-primary-focus);
+}
+
+/* Pico puts a gap under every details block; inside a card it would only pad the bottom. */
+.add-form {
+  margin-bottom: 0;
+}

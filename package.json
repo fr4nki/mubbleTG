@@ -3,17 +3,24 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "author": {
+    "name": "Anton Krivonos",
+    "email": "hi@fr4nki.me",
+    "url": "https://fr4nki.me"
+  },
   "description": "Telegram to torrent client bridge with download management and a lightweight web UI",
   "license": "MIT",
   "engines": {
     "node": "26.15.0"
   },
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=.env src/main.ts | pino-pretty --translateTime SYS:HH:MM:ss --ignore pid,hostname",
+    "dev": "node --watch --watch-preserve-output --env-file-if-exists=.env src/main.ts | pino-pretty --singleLine --translateTime SYS:HH:MM:ss --ignore pid,hostname",
     "start": "node --env-file-if-exists=.env src/main.ts",
+    "test": "node --test 'src/**/*.test.ts'",
     "typecheck": "tsc",
     "lint": "biome check",
-    "lint:fix": "biome check --write"
+    "lint:fix": "biome check --write",
+    "getPasswordHash": "node scripts/get-password-hash.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.12",
