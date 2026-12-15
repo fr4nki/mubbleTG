@@ -71,7 +71,8 @@ test('refuses to change the main admin password', async () => {
   const change = { password: 'new-secret!', passwordConfirm: 'new-secret!' };
   const response = await post(app, '/web-admins/anton/password', change, cookie);
   assert.equal(response.status, 422);
-  assert.match(await response.text(), /managed via environment variables/);
+  // The old password still works. A failed login would throttle the next one, so only this is tried.
+  assert.notEqual(await loginAs(app, 'anton', 'main-secret'), '');
 });
 
 test('deletes other admins, but not the main admin and not yourself', async () => {

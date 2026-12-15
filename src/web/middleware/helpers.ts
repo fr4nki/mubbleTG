@@ -1,4 +1,5 @@
-// Assets and the background status checks are requested several times per page view.
+// Assets and the background status checks are requested several times per page view, and Docker
+// asks for /health every 30 seconds.
 const QUIET_PATHS = [
   /^\/static\//,
   /^\/favicon/,
@@ -6,6 +7,7 @@ const QUIET_PATHS = [
   /^\/manifest\.webmanifest$/,
   /^\/settings\/status\//,
   /^\/destinations\/\d+\/status$/,
+  /^\/health$/,
 ];
 
 export const isQuietPath = (path: string): boolean =>

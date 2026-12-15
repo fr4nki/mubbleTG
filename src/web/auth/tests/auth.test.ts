@@ -22,6 +22,7 @@ test('sends anonymous page visits to /login with next, htmx requests get HX-Redi
   assert.equal((await app.request('/static/pico.min.css')).status, 200);
   assert.equal((await app.request('/favicon.ico')).status, 200);
   assert.equal((await app.request('/manifest.webmanifest')).status, 200);
+  assert.equal((await app.request('/health')).status, 200);
 });
 
 test('rejects POST requests without the public Origin', async () => {

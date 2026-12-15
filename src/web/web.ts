@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { createWebAuth } from './auth/index.ts';
+import { createHealthRoutes } from './health/index.ts';
 import { createErrorHandler, createOriginGuard, createRequestLogger } from './middleware/index.ts';
 import {
   createDestinationsRoutes,
@@ -32,6 +33,7 @@ export const createApp = ({
     .use(createRequestLogger(logger))
     .use(createOriginGuard(publicOrigin))
     .route('/', staticRoutes)
+    .route('/', createHealthRoutes(settings))
     .use(webAuth.middleware)
     .route('/', webAuth.routes)
     .route(

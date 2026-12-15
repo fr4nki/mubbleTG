@@ -58,7 +58,7 @@ const adminRow = (admin: AdminSummary, index: number, state: WebAdminsPageState)
   <td>
     ${
       admin.isMain
-        ? html`<span data-placement="right" data-tooltip="Main admin, managed via environment variables">${crownIcon}</span>`
+        ? html`<span data-placement="right" data-tooltip="Main admin">${crownIcon}</span>`
         : ''
     }
     ${admin.username}

@@ -1,0 +1,10 @@
+# Only what the image needs, so .env, the database and local node_modules never reach the build.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!src/
+!scripts/
+!docker-entrypoint.sh
+src/**/tests/
+**/.DS_Store
