@@ -33,8 +33,8 @@ export const BOT_TEXTS = {
   },
   added: (name: string, folder: string) => `✅ ${name}\n→ ${folder}`,
   duplicate: (name: string) => `Already in the torrent client: ${name}`,
-  downloaded: (name: string, folder: string) => `🎉 Downloaded: ${name}\n→ ${folder}`,
-  torrentFailed: (name: string, error: string) => `⚠️ Problem with ${name}: ${error}`,
-  torrentRemoved: (name: string) =>
-    `🗑 ${name} was removed from the torrent client before it finished.`,
+  // Replies to the "✅ name → folder" message, so the name and folder aren't repeated.
+  downloaded: '🎉 Downloaded',
+  torrentFailed: (error: string) => `⚠️ Download problem\n${error}`,
+  torrentRemoved: '🗑 Removed from the torrent client before it finished',
 };

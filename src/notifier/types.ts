@@ -1,5 +1,4 @@
 import type {
-  DestinationsRepository,
   HistoryRepository,
   SettingsRepository,
   TelegramUsersRepository,
@@ -11,7 +10,6 @@ import type { TorrentClient, TorrentClientSettings } from '../torrent-client/ind
 export type NotifierDependencies = {
   settings: SettingsRepository;
   history: HistoryRepository;
-  destinations: DestinationsRepository;
   telegramUsers: TelegramUsersRepository;
   createTorrentClient: (settings: TorrentClientSettings) => TorrentClient;
   sendMessage: (

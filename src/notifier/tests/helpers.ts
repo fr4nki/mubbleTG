@@ -30,7 +30,6 @@ export const setupNotifier = ({ configured = true, sendResult = { ok: true } }: 
   const { logger, entries } = createCaptureLogger();
   repositories.destinations.sync(['/data/Movies']);
   const [movies] = repositories.destinations.list();
-  if (movies) repositories.destinations.update(movies.id, { label: 'Movies', icon: '🎬' });
   repositories.telegramUsers.save({ telegramId: USER_ID, name: 'Anton' });
   if (configured) {
     repositories.settings.set('telegramBotToken', TOKEN);

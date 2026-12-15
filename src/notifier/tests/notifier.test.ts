@@ -20,7 +20,7 @@ test('announces a finished download as a reply and stops watching it', async () 
   assert.deepEqual(sent, [
     {
       chatId: USER_ID,
-      text: BOT_TEXTS.downloaded('Some Movie', '🎬 Movies'),
+      text: BOT_TEXTS.downloaded,
       options: { replyTo: 11 },
     },
   ]);
@@ -40,9 +40,9 @@ test('reports an error once, a different error again, and still the finish later
   assert.deepEqual(
     sent.map((message) => message.text),
     [
-      BOT_TEXTS.torrentFailed('Some Movie', 'No space left on device'),
-      BOT_TEXTS.torrentFailed('Some Movie', 'Permission denied'),
-      BOT_TEXTS.downloaded('Some Movie', '🎬 Movies'),
+      BOT_TEXTS.torrentFailed('No space left on device'),
+      BOT_TEXTS.torrentFailed('Permission denied'),
+      BOT_TEXTS.downloaded,
     ],
   );
   assert.deepEqual(repositories.history.open(), []);
@@ -66,7 +66,7 @@ test('says so when the torrent was removed from the client before finishing', as
   await notifier.checkNow();
   assert.deepEqual(
     sent.map((message) => message.text),
-    [BOT_TEXTS.torrentRemoved('Some Movie')],
+    [BOT_TEXTS.torrentRemoved],
   );
   assert.deepEqual(repositories.history.open(), []);
 });

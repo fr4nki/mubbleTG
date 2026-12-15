@@ -1,7 +1,6 @@
 import type { OpenHistoryEntry } from '../database/index.ts';
 import { BOT_TEXTS } from '../telegram/index.ts';
 import type { TorrentStatus } from '../torrent-client/index.ts';
-import { folderName } from './helpers.ts';
 import type { CheckResult, NotifierDependencies } from './types.ts';
 
 type Update = { text: string; close: boolean; error?: string };
@@ -10,20 +9,16 @@ type Update = { text: string; close: boolean; error?: string };
 const decide = (
   entry: OpenHistoryEntry,
   status: TorrentStatus | undefined,
-  deps: NotifierDependencies,
 ): Update | 'clear-error' | undefined => {
-  if (!status) return { text: BOT_TEXTS.torrentRemoved(entry.name), close: true };
+  if (!status) return { text: BOT_TEXTS.torrentRemoved, close: true };
   if (status.progress >= 1) {
-    return {
-      text: BOT_TEXTS.downloaded(status.name, folderName(entry, deps.destinations)),
-      close: true,
-    };
+    return { text: BOT_TEXTS.downloaded, close: true };
   }
   if (status.state === 'error' && status.errorMessage) {
     // The same error is reported once; a different one is news again.
     if (status.errorMessage === entry.reportedError) return undefined;
     return {
-      text: BOT_TEXTS.torrentFailed(status.name, status.errorMessage),
+      text: BOT_TEXTS.torrentFailed(status.errorMessage),
       close: false,
       error: status.errorMessage,
     };
@@ -51,7 +46,7 @@ export const runCheck = async (deps: NotifierDependencies): Promise<CheckResult>
   const byHash = new Map(statuses.map((status) => [status.hash, status]));
 
   for (const entry of entries) {
-    const update = decide(entry, byHash.get(entry.hash), deps);
+    const update = decide(entry, byHash.get(entry.hash));
     if (update === undefined) continue;
     if (update === 'clear-error') {
       history.setReportedError(entry.hash, undefined);
