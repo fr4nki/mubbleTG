@@ -19,7 +19,7 @@ test('sends anonymous page visits to /login with next, htmx requests get HX-Redi
   assert.equal(htmx.status, 401);
   assert.equal(htmx.headers.get('hx-redirect'), '/login?next=%2F');
 
-  assert.equal((await app.request('/static/pico.min.css')).status, 200);
+  assert.equal((await app.request('/static/global.css')).status, 200);
   assert.equal((await app.request('/favicon.ico')).status, 200);
   assert.equal((await app.request('/manifest.webmanifest')).status, 200);
   assert.equal((await app.request('/health')).status, 200);

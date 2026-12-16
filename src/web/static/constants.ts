@@ -4,10 +4,7 @@ import type { Asset } from './types.ts';
 // Explicit allowlist keyed by URL path: serving files by the requested name would open path traversal.
 export const ASSETS: Record<string, Asset> = {
   '/static/htmx.min.js': loadAsset('htmx.org/dist/htmx.min.js', 'text/javascript; charset=utf-8'),
-  '/static/pico.min.css': loadAsset(
-    '@picocss/pico/css/pico.grey.min.css',
-    'text/css; charset=utf-8',
-  ),
+  '/static/global.css': loadAsset('./global.css', 'text/css; charset=utf-8'),
   '/static/theme.js': loadAsset('./theme.js', 'text/javascript; charset=utf-8'),
   '/static/settings.js': loadAsset('./settings.js', 'text/javascript; charset=utf-8'),
   '/static/app.css': loadAsset('./app.css', 'text/css; charset=utf-8'),

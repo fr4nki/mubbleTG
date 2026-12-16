@@ -38,35 +38,35 @@ All three clients get the same features, with a few differences listed in [What 
 
 ## How to use it
 
-| Do this | And this happens |
-|---|---|
-| `/start` | The bot says what to send. |
-| Send a `.torrent` file | The bot asks where to download it: one button for each folder that exists right now, plus **Cancel**. Telegram lets bots download files only up to 20 MB. |
-| Send a magnet link | The same, for a link anywhere in a text message. |
-| Tap a folder | The torrent goes to the client with that folder, and the message turns into `✅ name → folder` with a **Move** button. If the client already has it, the bot says so. |
-| Tap **Cancel** | Nothing is added. |
-| Tap **Move** | Buttons with the other folders; the client moves the files to the one you tap. |
-| Nothing, just wait | Replies to the `✅` message: `🎉 Downloaded` when it's done, `⚠️ Download problem` with the error (once for each new error), or `🗑 Removed from the torrent client before it finished`. Torrents are checked once a minute. |
+| Do this                | And this happens                                                                                                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/start`               | The bot says what to send.                                                                                                                                                                                                  |
+| Send a `.torrent` file | The bot asks where to download it: one button for each folder that exists right now, plus **Cancel**. Telegram lets bots download files only up to 20 MB.                                                                   |
+| Send a magnet link     | The same, for a link anywhere in a text message.                                                                                                                                                                            |
+| Tap a folder           | The torrent goes to the client with that folder, and the message turns into `✅ name → folder` with a **Move** button. If the client already has it, the bot says so.                                                       |
+| Tap **Cancel**         | Nothing is added.                                                                                                                                                                                                           |
+| Tap **Move**           | Buttons with the other folders; the client moves the files to the one you tap.                                                                                                                                              |
+| Nothing, just wait     | Replies to the `✅` message: `🎉 Downloaded` when it's done, `⚠️ Download problem` with the error (once for each new error), or `🗑 Removed from the torrent client before it finished`. Torrents are checked once a minute. |
 
 If none of the folders exist when you send a torrent, the bot offers the client's **Default folder** instead.
 
 ## What works with each client
 
-| | Transmission | qBittorrent | Deluge |
-|---|:---:|:---:|:---:|
-| Minimum version | 4.1 | 5.0 | 2.0 |
-| URL to enter | `http://transmission:9091/transmission/rpc` | `http://qbittorrent:8080/api/v2` | `http://deluge:8112/json` |
-| `.torrent` files and magnet links | ✅ | ✅ | ✅ |
-| Download into the chosen folder | ✅ | ✅ ¹ | ✅ |
-| The client's default folder | ✅ | ✅ | ✅ |
-| Move to another folder | ✅ | ✅ | ✅ |
-| Check which folders exist | ✅ | ✅ | ✅ |
-| Spot duplicates | ✅ | ✅ | ✅ |
-| Replies when finished or removed | ✅ | ✅ | ✅ |
-| The error's text in the reply | ✅ ² | ❌ ³ | ✅ |
-| Mark added torrents | ✅ label `mubble` | ✅ tag `mubble` | ❌ ⁴ |
-| Username and password | ✅ optional | ✅ ⁵ | password only ⁶ |
-| API key | ❌ | ✅ 5.2+ | ❌ |
+|                                   |                Transmission                 |           qBittorrent            |          Deluge           |
+| --------------------------------- | :-----------------------------------------: | :------------------------------: | :-----------------------: |
+| Minimum version                   |                     4.1                     |               5.0                |            2.0            |
+| URL to enter                      | `http://transmission:9091/transmission/rpc` | `http://qbittorrent:8080/api/v2` | `http://deluge:8112/json` |
+| `.torrent` files and magnet links |                     ✅                      |                ✅                |            ✅             |
+| Download into the chosen folder   |                     ✅                      |               ✅ ¹               |            ✅             |
+| The client's default folder       |                     ✅                      |                ✅                |            ✅             |
+| Move to another folder            |                     ✅                      |                ✅                |            ✅             |
+| Check which folders exist         |                     ✅                      |                ✅                |            ✅             |
+| Spot duplicates                   |                     ✅                      |                ✅                |            ✅             |
+| Replies when finished or removed  |                     ✅                      |                ✅                |            ✅             |
+| The error's text in the reply     |                    ✅ ²                     |               ❌ ³               |            ✅             |
+| Mark added torrents               |              ✅ label `mubble`              |         ✅ tag `mubble`          |           ❌ ⁴            |
+| Username and password             |                 ✅ optional                 |               ✅ ⁵               |      password only ⁶      |
+| API key                           |                     ❌                      |             ✅ 5.2+              |            ❌             |
 
 1. Automatic Torrent Management is turned off for that torrent, otherwise qBittorrent would ignore the folder.
 2. Only errors on the client's side, such as a full disk or missing permissions. Tracker warnings don't stop a download, so they don't trigger a reply.
@@ -86,19 +86,27 @@ The URL is the client's API address, not the page you open in the browser. If it
 
 Tokens, passwords and API keys are never shown in the web UI after they're saved.
 
+<table>
+  <tr>
+    <td width="33%"><img src="assets/screenshots/login.png" width="100%" alt="Sign-in page"></td>
+    <td width="33%"><img src="assets/screenshots/settings.png" width="100%" alt="Settings page"></td>
+    <td width="33%"><img src="assets/screenshots/destinations.png" width="100%" alt="Destinations page"></td>
+  </tr>
+</table>
+
 ## Configuration via Docker Compose variables
 
-| KEY | MANDATORY | VALUE |
-|---|:---:|---|
-| `PUBLIC_URL` | ✅ | Address of the web UI exactly as you open it in the browser, e.g. `https://mubble.example.com`. Forms are accepted only from this address. |
-| `DESTINATIONS` | ✅ | Download folders, comma-separated, as absolute paths **as the torrent client sees them**, e.g. `/downloads/movies,/downloads/tv`. To add or remove one, change this and restart. |
-| `AUTH_ENABLED` | ❌ | `true` to require a login for the web UI. Default `false`: the web UI is open to anyone who can reach it, and a warning is logged at start. |
-| `ADMIN_USERNAME` | if `AUTH_ENABLED=true` | Username of the main admin. |
-| `ADMIN_PASSWORD_HASH` | if `AUTH_ENABLED=true` | Password hash of the main admin, see [Web UI login](#web-ui-login). |
-| `COOKIE_SECURE` | ❌ | `true` when the web UI is served over HTTPS, so the login cookie is never sent over plain HTTP. Default `false`. |
-| `PUID` / `PGID` | ❌ | User and group that own `./data` and run the service. Default `1000`. |
-| `PORT` | ❌ | Port of the web UI inside the container. Default `3000`. |
-| `LOG_LEVEL` | ❌ | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. Default `info`. |
+| KEY                   |       MANDATORY        | VALUE                                                                                                                                                                            |
+| --------------------- | :--------------------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_URL`          |           ✅           | Address of the web UI exactly as you open it in the browser, e.g. `https://mubble.example.com`. Forms are accepted only from this address.                                       |
+| `DESTINATIONS`        |           ✅           | Download folders, comma-separated, as absolute paths **as the torrent client sees them**, e.g. `/downloads/movies,/downloads/tv`. To add or remove one, change this and restart. |
+| `AUTH_ENABLED`        |           ❌           | `true` to require a login for the web UI. Default `false`: the web UI is open to anyone who can reach it, and a warning is logged at start.                                      |
+| `ADMIN_USERNAME`      | if `AUTH_ENABLED=true` | Username of the main admin.                                                                                                                                                      |
+| `ADMIN_PASSWORD_HASH` | if `AUTH_ENABLED=true` | Password hash of the main admin, see [Web UI login](#web-ui-login).                                                                                                              |
+| `COOKIE_SECURE`       |           ❌           | `true` when the web UI is served over HTTPS, so the login cookie is never sent over plain HTTP. Default `false`.                                                                 |
+| `PUID` / `PGID`       |           ❌           | User and group that own `./data` and run the service. Default `1000`.                                                                                                            |
+| `PORT`                |           ❌           | Port of the web UI inside the container. Default `3000`.                                                                                                                         |
+| `LOG_LEVEL`           |           ❌           | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. Default `info`.                                                                                                  |
 
 Everything else (the bot token, the torrent client, folder labels and icons, Telegram users, web admins) is set in the web UI and kept in the database.
 

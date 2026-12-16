@@ -1,4 +1,6 @@
 :root {
+  /* 18px instead of the theme's 14px (87.5%). Everything in rem grows with it. */
+  --pico-font-size: 112.5%;
   --app-small-control-height: 2rem;
 }
 
@@ -131,4 +133,19 @@ button.icon svg {
   content: "";
   flex: 1;
   border-top: 1px solid var(--pico-muted-border-color);
+}
+
+/* Sign-in card: the logo and the name centered above the form. */
+.login {
+  max-width: 24rem;
+  margin: 4rem auto;
+}
+
+.login-logo {
+  display: block;
+  margin: 0 auto calc(var(--pico-spacing) * 0.5);
+}
+
+.login h1 {
+  text-align: center;
 }

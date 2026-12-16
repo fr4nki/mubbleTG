@@ -29,7 +29,7 @@ export const layout = (
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="stylesheet" href="/static/pico.min.css">
+    <link rel="stylesheet" href="/static/global.css">
     <link rel="stylesheet" href="/static/app.css">
     <script src="/static/theme.js"></script>
     <script src="/static/htmx.min.js" defer></script>

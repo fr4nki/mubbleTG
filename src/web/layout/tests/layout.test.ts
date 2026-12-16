@@ -8,7 +8,7 @@ test('loads the theme script before first paint on every page', async () => {
   for (const options of [{}, { header: false }]) {
     const page = await render('Title', 'content', options);
     assert.match(page, /<head>[\s\S]*<script src="\/static\/theme\.js"><\/script>[\s\S]*<\/head>/);
-    assert.match(page, /pico\.min\.css">\s*<link rel="stylesheet" href="\/static\/app\.css">/);
+    assert.match(page, /global\.css">\s*<link rel="stylesheet" href="\/static\/app\.css">/);
   }
 });
 
