@@ -21,7 +21,7 @@ Send a torrent to a Telegram bot, tap the folder it belongs in, and your torrent
 - ✅ Buttons keep working after a restart
 - ✅ A small web UI for the bot, the client connection, folders and users, with no restart needed
 - ✅ Optional login for the web UI, with several admins
-- ✅ Runs as one small Docker container; everything it keeps is a single SQLite file in a folder you mount
+- ✅ Runs as one small Docker container for amd64 and arm64; everything it keeps is a single SQLite file in a folder you mount
 - ✅ Runs as your own user (`PUID`/`PGID`), with a health check
 
 All three clients get the same features, with a few differences listed in [What works with each client](#what-works-with-each-client).
@@ -88,12 +88,6 @@ The URL is the client's API address, not the page you open in the browser. If it
 
 ## The web UI
 
-- **Torrent history**, the start page: every torrent added through the bot, newest first, 100 at a time. It shows the folder, who sent it and the status: progress, speed and time left while it downloads (asked of the client when you open the page), then how long it took or that it was removed. Times are shown in your browser's time zone. **Auto cleanup** removes old entries once a day, week or month and keeps the newest ones (1000 by default); it's off until you turn it on, and **Clean up now** does the same at once, after a confirmation. Entries of torrents still downloading are never removed.
-- **Connections**: the bot token and the torrent client connection. Both are checked before they're saved, and the status shows whether they answer right now. When you pick a client, the form shows its URL example and minimum version.
-- **Destinations**: the folders from `DESTINATIONS`, in the order of the bot's buttons. Give each one a label (the folder's name by default) and an optional emoji icon, move them up and down, and see whether each folder exists and how much space is free there. The torrent client checks that from its own side, because it's the one writing there.
-- **Telegram users**: who may use the bot. Access requests from `/start` wait at the top, and the menu shows how many: allow one under a name you choose, block it or delete it. Allowed users can be blocked and blocked ones allowed again. Deleting a user or a request lets them ask again with `/start`. Up to 1000 requests can wait; more aren't recorded. You can also add someone by Telegram ID.
-- **Web admins**: who may sign in to the web UI when `AUTH_ENABLED=true`. The main admin comes from environment variables and can't be changed or deleted here.
-
 Tokens, passwords and API keys are never shown in the web UI after they're saved.
 
 <table>
@@ -132,7 +126,7 @@ The database is a file in the container's `/app/data` folder. Mount any folder o
 ```yaml
 services:
   mubble-tg:
-    build: .
+    image: fr4nki/mubbletg:latest # or ghcr.io/fr4nki/mubbletg:latest
     container_name: mubble-tg
     restart: unless-stopped
     ports:
@@ -157,13 +151,35 @@ services:
 #     external: true
 ```
 
-To start it, clone this repository, set `PUBLIC_URL` and `DESTINATIONS` in `docker-compose.yml` and run:
+Save it as `docker-compose.yml`, set `PUBLIC_URL` and `DESTINATIONS` and run:
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
 
 Then open the web UI and add the bot token and the torrent client on **Connections**. After that, send `/start` to the bot and allow yourself on **Telegram users**.
+
+## Images and updates
+
+The same image is published to two registries, for `linux/amd64` and `linux/arm64`:
+
+- Docker Hub: [`fr4nki/mubbletg`](https://hub.docker.com/r/fr4nki/mubbletg)
+- GitHub Container Registry: [`ghcr.io/fr4nki/mubbletg`](https://github.com/users/fr4nki/packages/container/package/mubbletg)
+
+| Tag      | What you get                                                |
+| -------- | ----------------------------------------------------------- |
+| `latest` | The newest release                                          |
+| `1`      | The newest 1.x: new features and fixes, no breaking changes |
+| `1.0`    | The newest 1.0.x: fixes only                                |
+| `1.0.0`  | Exactly this version, never updated                         |
+
+To update, pull the new image and recreate the container:
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+To build the image from the sources instead, clone this repository, replace `image:` with `build: .` in `docker-compose.yml` and run `docker compose up -d --build`.
 
 ## Web UI login
 

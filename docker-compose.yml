@@ -2,7 +2,8 @@
 # in the same Docker network (see the end of this file).
 services:
   mubble-tg:
-    build: .
+    image: fr4nki/mubbletg:latest # or ghcr.io/fr4nki/mubbletg:latest
+    # build: . # to build from these sources instead
     container_name: mubble-tg
     restart: unless-stopped
     ports:
