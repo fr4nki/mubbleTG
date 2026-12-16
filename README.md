@@ -1,3 +1,188 @@
+<p align="center">
+  <img src="assets/logo.png" width="160" alt="mubbleTG logo">
+</p>
+
 # mubbleTG
 
-Telegram to torrent client bridge with download management and a lightweight web UI
+Send a torrent to a Telegram bot, tap the folder it belongs in, and your torrent client downloads it right there.
+
+- ✅ Send a `.torrent` file or a magnet link, then pick the download folder with a button
+- ✅ Works with **Transmission**, **qBittorrent** and **Deluge**
+- ✅ Folder buttons with your own labels, emoji icons and order
+- ✅ Only folders that exist right now are offered; if none do, the client's default folder
+- ✅ Move a torrent to another folder later with one button
+- ✅ A reply when a download finishes, runs into an error or is removed from the client
+- ✅ Spots torrents that are already in the client
+- ✅ Answers only the Telegram accounts you allow, and only in private chats
+- ✅ Buttons keep working after a restart
+- ✅ A small web UI for the bot, the client connection, folders and users, with no restart needed
+- ✅ Optional login for the web UI, with several admins
+- ✅ Runs as one small Docker container; everything it keeps is a single SQLite file in a folder you mount
+- ✅ Runs as your own user (`PUID`/`PGID`), with a health check
+
+All three clients get the same features, with a few differences listed in [What works with each client](#what-works-with-each-client).
+
+## Create your Telegram bot
+
+1. Open [@BotFather](https://t.me/BotFather), send `/newbot` and pick a name and a username for the bot.
+2. Copy the token BotFather gives you.
+3. Open the mubbleTG web UI, go to **Settings → Telegram bot** and paste the token. It's checked with Telegram before it's saved.
+4. Find your Telegram user ID, for example with [@userinfobot](https://t.me/userinfobot).
+5. Add that ID on the **Telegram users** page. If you've already sent `/start` to the bot, it tells you that you have access.
+
+> [!WARNING]
+> The bot answers only the accounts on the **Telegram users** page, and only in private chats. Anyone else gets no reply at all, so the bot doesn't reveal that it exists.
+
+> [!NOTE]
+> The bot uses long polling: Telegram doesn't need to reach your server, so no public address or open port is needed for the bot.
+
+## How to use it
+
+| Do this | And this happens |
+|---|---|
+| `/start` | The bot says what to send. |
+| Send a `.torrent` file | The bot asks where to download it: one button for each folder that exists right now, plus **Cancel**. Telegram lets bots download files only up to 20 MB. |
+| Send a magnet link | The same, for a link anywhere in a text message. |
+| Tap a folder | The torrent goes to the client with that folder, and the message turns into `✅ name → folder` with a **Move** button. If the client already has it, the bot says so. |
+| Tap **Cancel** | Nothing is added. |
+| Tap **Move** | Buttons with the other folders; the client moves the files to the one you tap. |
+| Nothing, just wait | Replies to the `✅` message: `🎉 Downloaded` when it's done, `⚠️ Download problem` with the error (once for each new error), or `🗑 Removed from the torrent client before it finished`. Torrents are checked once a minute. |
+
+If none of the folders exist when you send a torrent, the bot offers the client's **Default folder** instead.
+
+## What works with each client
+
+| | Transmission | qBittorrent | Deluge |
+|---|:---:|:---:|:---:|
+| Minimum version | 4.1 | 5.0 | 2.0 |
+| URL to enter | `http://transmission:9091/transmission/rpc` | `http://qbittorrent:8080/api/v2` | `http://deluge:8112/json` |
+| `.torrent` files and magnet links | ✅ | ✅ | ✅ |
+| Download into the chosen folder | ✅ | ✅ ¹ | ✅ |
+| The client's default folder | ✅ | ✅ | ✅ |
+| Move to another folder | ✅ | ✅ | ✅ |
+| Check which folders exist | ✅ | ✅ | ✅ |
+| Spot duplicates | ✅ | ✅ | ✅ |
+| Replies when finished or removed | ✅ | ✅ | ✅ |
+| The error's text in the reply | ✅ ² | ❌ ³ | ✅ |
+| Mark added torrents | ✅ label `mubble` | ✅ tag `mubble` | ❌ ⁴ |
+| Username and password | ✅ optional | ✅ ⁵ | password only ⁶ |
+| API key | ❌ | ✅ 5.2+ | ❌ |
+
+1. Automatic Torrent Management is turned off for that torrent, otherwise qBittorrent would ignore the folder.
+2. Only errors on the client's side, such as a full disk or missing permissions. Tracker warnings don't stop a download, so they don't trigger a reply.
+3. qBittorrent's API doesn't give the error's text, so the reply says `qBittorrent reported an error` or `Files are missing`.
+4. Labels need Deluge's Label plugin.
+5. Leave them empty only if qBittorrent skips authentication for mubbleTG's address. With an API key, the username and password aren't used.
+6. The Web UI password. If the Web UI isn't connected to a daemon, mubbleTG connects it to the first one in its Connection Manager.
+
+The URL is the client's API address, not the page you open in the browser. If it's wrong, the settings page tells you how it should end.
+
+## The web UI
+
+- **Settings**: the bot token and the torrent client connection. Both are checked before they're saved, and the status shows whether they answer right now. When you pick a client, the form shows its URL example and minimum version.
+- **Destinations**: the folders from `DESTINATIONS`, in the order of the bot's buttons. Give each one a label (the folder's name by default) and an optional emoji icon, move them up and down, and see whether each folder exists. The torrent client checks that from its own side, because it's the one writing there.
+- **Telegram users**: who may use the bot, by Telegram ID.
+- **Web admins**: who may sign in to the web UI when `AUTH_ENABLED=true`. The main admin comes from environment variables and can't be changed or deleted here.
+
+Tokens, passwords and API keys are never shown in the web UI after they're saved.
+
+## Configuration via Docker Compose variables
+
+| KEY | MANDATORY | VALUE |
+|---|:---:|---|
+| `PUBLIC_URL` | ✅ | Address of the web UI exactly as you open it in the browser, e.g. `https://mubble.example.com`. Forms are accepted only from this address. |
+| `DESTINATIONS` | ✅ | Download folders, comma-separated, as absolute paths **as the torrent client sees them**, e.g. `/downloads/movies,/downloads/tv`. To add or remove one, change this and restart. |
+| `AUTH_ENABLED` | ❌ | `true` to require a login for the web UI. Default `false`: the web UI is open to anyone who can reach it, and a warning is logged at start. |
+| `ADMIN_USERNAME` | if `AUTH_ENABLED=true` | Username of the main admin. |
+| `ADMIN_PASSWORD_HASH` | if `AUTH_ENABLED=true` | Password hash of the main admin, see [Web UI login](#web-ui-login). |
+| `COOKIE_SECURE` | ❌ | `true` when the web UI is served over HTTPS, so the login cookie is never sent over plain HTTP. Default `false`. |
+| `PUID` / `PGID` | ❌ | User and group that own `./data` and run the service. Default `1000`. |
+| `PORT` | ❌ | Port of the web UI inside the container. Default `3000`. |
+| `LOG_LEVEL` | ❌ | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. Default `info`. |
+
+Everything else (the bot token, the torrent client, folder labels and icons, Telegram users, web admins) is set in the web UI and kept in the database.
+
+The database is a file in the container's `/app/data` folder. Mount any folder of yours there, for example `/srv/mubble-tg:/app/data`: it's handed to `PUID:PGID` at start, so it can be new and empty.
+
+## Docker Compose example
+
+```yaml
+services:
+  mubble-tg:
+    build: .
+    container_name: mubble-tg
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data # any folder of yours on the left: the database is kept there
+    environment:
+      PUID: 1000
+      PGID: 1000
+      PUBLIC_URL: http://localhost:3000
+      DESTINATIONS: /downloads/movies,/downloads/tv
+      AUTH_ENABLED: "false"
+      # ADMIN_USERNAME: admin
+      # ADMIN_PASSWORD_HASH: "$$argon2id$$v=19$$..."
+      COOKIE_SECURE: "false"
+      LOG_LEVEL: info
+    # networks:
+    #   - torrent # the same network as the torrent client
+
+# networks:
+#   torrent:
+#     external: true
+```
+
+To start it, clone this repository, set `PUBLIC_URL` and `DESTINATIONS` in `docker-compose.yml` and run:
+
+```sh
+docker compose up -d --build
+```
+
+Then open the web UI, add the bot token and the torrent client on **Settings**, and add yourself on **Telegram users**.
+
+## Web UI login
+
+1. Get the password hash:
+
+   ```sh
+   docker compose run --rm mubble-tg node scripts/get-password-hash.ts 'your password'
+   ```
+
+   It prints the hash twice: for a `.env` file and for `docker-compose.yml`.
+
+   Any argon2id hash in the standard encoded form works, so you can also make it yourself, for example with Node's built-in argon2 (Node 24.7 or newer):
+
+   ```sh
+   node -e '
+   const { argon2Sync, randomBytes } = require("node:crypto");
+   const salt = randomBytes(16);
+   const hash = argon2Sync("argon2id", { message: process.argv[1], nonce: salt, parallelism: 1, tagLength: 32, memory: 19456, passes: 2 });
+   const b64 = (bytes) => bytes.toString("base64").replace(/=+$/, "");
+   console.log(`$argon2id$v=19$m=19456,t=2,p=1$${b64(salt)}$${b64(hash)}`);
+   ' 'your password'
+   ```
+2. Set `AUTH_ENABLED: "true"`, `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH`, and restart.
+3. More admins can be added on the **Web admins** page. After signing in, an admin stays signed in for 30 days.
+
+> [!NOTE]
+> In `docker-compose.yml` every `$` in the hash has to be doubled (`$$`), or Compose treats it as a variable. The line printed for `docker-compose.yml` already has them doubled.
+
+## Notes
+
+> [!NOTE]
+> `DESTINATIONS` are paths inside the **torrent client's** container. If Transmission has `/storage/media` mounted as `/data`, use `/data/Movies`, not `/storage/media/Movies`. mubbleTG itself doesn't need your media folders mounted.
+
+> [!NOTE]
+> Put mubbleTG in the same Docker network as the torrent client, so the client's URL can use its container name, like `http://transmission:9091/transmission/rpc`.
+
+> [!NOTE]
+> If the web UI refuses to save forms, check that `PUBLIC_URL` matches the address in your browser exactly, including the scheme and the port.
+
+> [!TIP]
+> Everything mubbleTG keeps is in the folder mounted at `/app/data`. Database updates are applied by themselves when a new version starts. Docker checks `/health` every 30 seconds, so `docker ps` shows whether the service is healthy.
+
+## License
+
+[MIT](LICENSE)
