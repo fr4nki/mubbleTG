@@ -4,6 +4,10 @@ export type {
   AdminsRepository,
   Destination,
   DestinationsRepository,
+  HistoryCleanupInterval,
+  HistoryCleanupSettings,
+  HistoryEntry,
+  HistoryOutcome,
   HistoryRepository,
   NewHistoryEntry,
   NewSession,
@@ -19,7 +23,9 @@ export type {
 } from './repositories/index.ts';
 export {
   createRepositories,
+  DEFAULT_HISTORY_CLEANUP,
   destinationTitle,
+  HISTORY_CLEANUP_INTERVALS,
   MAX_DESTINATION_LABEL_LENGTH,
 } from './repositories/index.ts';
 export type { Database } from './types.ts';

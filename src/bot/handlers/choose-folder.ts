@@ -17,11 +17,12 @@ import {
 import { actualDownloadDir, loadFolderChoice } from '../folders.ts';
 import {
   describeClientError,
-  downloadFile,
+  fetchTelegramFile,
   findMagnet,
   folderKeyboard,
   moveKeyboard,
   originalMessage,
+  sizeOf,
 } from '../helpers.ts';
 import type { BotDependencies, FileLocation } from '../types.ts';
 
@@ -36,9 +37,7 @@ export const createChooseFolderHandler = (deps: BotDependencies & FileLocation) 
     original: NonNullable<ReturnType<typeof originalMessage>>,
   ): Promise<TorrentSource> => {
     if (original.document) {
-      const file = await ctx.api.getFile(original.document.file_id);
-      if (!file.file_path) throw new Error('Telegram returned no file path');
-      return sourceFromFile(await downloadFile(deps, file.file_path));
+      return sourceFromFile(await fetchTelegramFile(ctx.api, original.document.file_id, deps));
     }
     const magnet = original.text && findMagnet(original.text);
     if (magnet) return sourceFromMagnet(magnet);
@@ -63,29 +62,6 @@ export const createChooseFolderHandler = (deps: BotDependencies & FileLocation) 
     }
     const client = deps.createTorrentClient(clientSettings);
 
-    // The folder may have left DESTINATIONS or the disk since the buttons were shown.
-    const id = ctx.match[1];
-    const destination = id === undefined ? undefined : deps.destinations.get(Number(id));
-    if (id !== undefined) {
-      let available: boolean;
-      try {
-        available = destination !== undefined && (await client.directoryExists(destination.path));
-      } catch (error) {
-        deps.logger.warn({ err: error }, 'Could not check a download folder');
-        const text = BOT_TEXTS.clientFailed(describeClientError(error));
-        return ctx.answerCallbackQuery({ text, show_alert: true });
-      }
-      if (!available) {
-        const choice = await loadFolderChoice(deps);
-        if (choice.ok) {
-          await ctx.editMessageReplyMarkup({ reply_markup: folderKeyboard(choice.folders) });
-        } else {
-          await ctx.editMessageText(choice.text);
-        }
-        return ctx.answerCallbackQuery({ text: BOT_TEXTS.folderGone, show_alert: true });
-      }
-    }
-
     let source: TorrentSource;
     try {
       source = await readSource(ctx, original);
@@ -96,6 +72,31 @@ export const createChooseFolderHandler = (deps: BotDependencies & FileLocation) 
       }
       deps.logger.warn({ err: error }, 'Could not download a torrent file from Telegram');
       return ctx.answerCallbackQuery({ text: BOT_TEXTS.downloadFailed, show_alert: true });
+    }
+
+    // The folder may have left DESTINATIONS or the disk since the buttons were shown.
+    const id = ctx.match[1];
+    const destination = id === undefined ? undefined : deps.destinations.get(Number(id));
+    if (id !== undefined) {
+      let available: boolean;
+      try {
+        available =
+          destination !== undefined && (await client.checkDirectory(destination.path)).exists;
+      } catch (error) {
+        deps.logger.warn({ err: error }, 'Could not check a download folder');
+        const text = BOT_TEXTS.clientFailed(describeClientError(error));
+        return ctx.answerCallbackQuery({ text, show_alert: true });
+      }
+      if (!available) {
+        const choice = await loadFolderChoice(deps);
+        if (choice.ok) {
+          const keyboard = folderKeyboard(choice.folders, sizeOf(source));
+          await ctx.editMessageReplyMarkup({ reply_markup: keyboard });
+        } else {
+          await ctx.editMessageText(choice.text);
+        }
+        return ctx.answerCallbackQuery({ text: BOT_TEXTS.folderGone, show_alert: true });
+      }
     }
 
     // On failure the buttons stay, so the same press can simply be repeated.

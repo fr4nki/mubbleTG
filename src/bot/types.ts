@@ -1,5 +1,6 @@
 import type { BotFullInfo } from 'grammy/types';
 import type {
+  Destination,
   DestinationsRepository,
   HistoryRepository,
   SettingsRepository,
@@ -14,7 +15,14 @@ export type BotDependencies = {
   history: HistoryRepository;
   settings: SettingsRepository;
   createTorrentClient: (settings: TorrentClientSettings) => TorrentClient;
+  moveMenus: MoveMenus;
   logger: Logger;
+};
+
+export type MoveMenus = {
+  open(hash: string): void;
+  close(hash: string): void;
+  isOpen(hash: string): boolean;
 };
 
 export type BotOptions = {
@@ -22,6 +30,12 @@ export type BotOptions = {
   apiRoot?: string;
   // Known bot info skips the getMe call on start.
   botInfo?: BotFullInfo;
+};
+
+// A folder the client has; freeSpace is undefined when the client doesn't report it.
+export type FolderOption = {
+  destination: Destination;
+  freeSpace: number | undefined;
 };
 
 export type FileLocation = {

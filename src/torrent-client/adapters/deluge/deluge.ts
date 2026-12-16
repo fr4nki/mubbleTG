@@ -14,7 +14,15 @@ import {
 } from './schema.ts';
 import type { DelugeSettings } from './types.ts';
 
-const TORRENT_FIELDS = ['name', 'state', 'progress', 'download_location', 'message'];
+const TORRENT_FIELDS = [
+  'name',
+  'state',
+  'progress',
+  'download_payload_rate',
+  'eta',
+  'download_location',
+  'message',
+];
 
 export const createDelugeClient = (settings: DelugeSettings): TorrentClient => {
   const call = createRpc(settings);
@@ -70,11 +78,16 @@ export const createDelugeClient = (settings: DelugeSettings): TorrentClient => {
     },
 
     // A missing folder comes back as -1 or, in some versions, as an error.
-    async directoryExists(path) {
+    async checkDirectory(path) {
       try {
-        return (await call('core.get_free_space', [path], FreeSpaceSchema)) >= 0;
+        const freeSpace = await call('core.get_free_space', [path], FreeSpaceSchema);
+        return freeSpace >= 0
+          ? { exists: true, freeSpace }
+          : { exists: false, freeSpace: undefined };
       } catch (error) {
-        if (error instanceof TorrentClientError && error.kind === 'rejected') return false;
+        if (error instanceof TorrentClientError && error.kind === 'rejected') {
+          return { exists: false, freeSpace: undefined };
+        }
         throw error;
       }
     },

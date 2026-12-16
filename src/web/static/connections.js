@@ -1,4 +1,4 @@
-// Settings form: switching the client updates the URL example, the version note and which login
+// Connections form: switching the client updates the URL example, the version note and which login
 // fields are shown. The server renders the same for the saved client, so this only handles changes.
 const select = document.querySelector('[data-client-select]');
 

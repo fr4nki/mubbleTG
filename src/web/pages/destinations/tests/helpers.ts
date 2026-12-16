@@ -2,7 +2,8 @@ import { createAdminsService } from '../../../../auth/index.ts';
 import { createRepositories } from '../../../../database/index.ts';
 import { createTestDatabase } from '../../../../database/tests/test-database.ts';
 import { createLogger } from '../../../../logger/index.ts';
-import type { TorrentClientSettings } from '../../../../torrent-client/index.ts';
+import type { DirectoryCheck, TorrentClientSettings } from '../../../../torrent-client/index.ts';
+import { historyDependencies } from '../../../tests/history-dependencies.ts';
 import { createApp } from '../../../web.ts';
 
 export const ORIGIN = 'http://mubble.test';
@@ -16,10 +17,10 @@ export const PATHS = ['/media/movies', '/media/tv', '/media/music'];
 
 type Setup = {
   client?: TorrentClientSettings;
-  directoryExists?: (client: TorrentClientSettings, path: string) => Promise<boolean>;
+  checkDirectory?: (client: TorrentClientSettings, path: string) => Promise<DirectoryCheck>;
 };
 
-export const setupDestinationsApp = ({ client, directoryExists }: Setup = {}) => {
+export const setupDestinationsApp = ({ client, checkDirectory }: Setup = {}) => {
   const repositories = createRepositories(createTestDatabase(), createLogger('silent'));
   repositories.destinations.sync(PATHS);
   if (client) repositories.settings.set('torrentClient', client);
@@ -33,11 +34,14 @@ export const setupDestinationsApp = ({ client, directoryExists }: Setup = {}) =>
     settings: repositories.settings,
     onBotTokenChanged: () => {},
     destinations: repositories.destinations,
-    directoryExists: async (checkedClient, path) => {
+    checkDirectory: async (checkedClient, path) => {
       checks.push({ client: checkedClient, path });
-      return directoryExists ? directoryExists(checkedClient, path) : true;
+      return checkDirectory
+        ? checkDirectory(checkedClient, path)
+        : { exists: true, freeSpace: undefined };
     },
     telegramUsers: repositories.telegramUsers,
+    ...historyDependencies(repositories),
     sendMessage: async () => ({ ok: true }),
     adminsService: createAdminsService({
       admins: repositories.admins,

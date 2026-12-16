@@ -26,6 +26,13 @@ describe('sourceFromFile', () => {
     assert.equal(source.kind, 'file');
     assert.equal(source.name, 'file.txt');
     assert.equal(source.infoHash, INFO_HASH);
+    assert.equal(source.kind === 'file' && source.size, 1024);
+  });
+
+  test('adds up the files of a multi-file torrent', () => {
+    const info = 'd5:filesld6:lengthi100eed6:lengthi250eee4:name3:dir6:pieces0:e';
+    const source = sourceFromFile(Buffer.from(`d4:info${info}e`, 'latin1'));
+    assert.equal(source.kind === 'file' && source.size, 350);
   });
 
   test('prefers name.utf-8 over name', () => {

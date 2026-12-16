@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { TorrentSource } from '../types.ts';
 import { InvalidTorrentSourceError } from './errors.ts';
-import { decodeBencode, normalizeInfoHash } from './helpers/index.ts';
+import { decodeBencode, normalizeInfoHash, torrentSize } from './helpers/index.ts';
 import type { DecodedBencode } from './types.ts';
 
 const BTIH_PREFIX = 'urn:btih:';
@@ -33,6 +33,7 @@ export const sourceFromFile = (data: Uint8Array): TorrentSource => {
     data,
     infoHash: createHash('sha1').update(decoded.infoBytes).digest('hex'),
     name: textDecoder.decode(name),
+    size: torrentSize(info),
   };
 };
 

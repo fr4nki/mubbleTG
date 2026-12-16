@@ -5,7 +5,13 @@ import { createTransmissionClient } from '../transmission.ts';
 import { DEFAULT_DOWNLOAD_DIR, startFakeTransmission } from './fake-server.ts';
 
 const FILE_DATA = Buffer.from('d4:infod4:name1:x6:pieces0:ee', 'latin1');
-const FILE_SOURCE: TorrentSource = { kind: 'file', data: FILE_DATA, infoHash: 'unused', name: 'x' };
+const FILE_SOURCE: TorrentSource = {
+  kind: 'file',
+  data: FILE_DATA,
+  infoHash: 'unused',
+  name: 'x',
+  size: 1,
+};
 
 const MAGNET_HASH = 'c12fe1c06bba254a9dc9f519b335aa7c1367a88a';
 const MAGNET_SOURCE: TorrentSource = {
@@ -122,6 +128,25 @@ describe('transmission adapter', () => {
     assert.equal(status?.state, 'error');
   });
 
+  test('reports download speed, and the ETA only when Transmission knows it', async (t) => {
+    const fake = await startFakeTransmission();
+    t.after(fake.close);
+    const client = createTransmissionClient({ type: 'transmission', url: fake.url });
+    const { hash } = await client.add(MAGNET_SOURCE, {});
+    const torrent = fake.torrents.get(hash);
+    assert.ok(torrent);
+
+    Object.assign(torrent, { percent_done: 0.42, rate_download: 3_250_000, eta: 720 });
+    let [status] = await client.getTorrents([hash]);
+    assert.equal(status?.downloadSpeed, 3_250_000);
+    assert.equal(status?.eta, 720);
+
+    Object.assign(torrent, { rate_download: 0, eta: -2 });
+    [status] = await client.getTorrents([hash]);
+    assert.equal(status?.downloadSpeed, 0);
+    assert.equal(status?.eta, undefined);
+  });
+
   test('does not query Transmission for an empty hash list', async (t) => {
     const fake = await startFakeTransmission();
     t.after(fake.close);
@@ -159,26 +184,32 @@ describe('transmission adapter', () => {
 });
 
 describe('transmission adapter: directories', () => {
-  test('asks Transmission whether a folder exists', async (t) => {
+  test('asks Transmission whether a folder exists and how much space is free', async (t) => {
     const fake = await startFakeTransmission({ directories: ['/media/movies'] });
     const legacy = await startFakeTransmission({ missingAsResult: true });
     t.after(fake.close);
     t.after(legacy.close);
 
     const client = createTransmissionClient({ type: 'transmission', url: fake.url });
-    assert.equal(await client.directoryExists('/media/movies'), true);
-    assert.equal(await client.directoryExists('/media/nope'), false);
+    assert.deepEqual(await client.checkDirectory('/media/movies'), {
+      exists: true,
+      freeSpace: 1_000_000_000,
+    });
+    assert.deepEqual(await client.checkDirectory('/media/nope'), {
+      exists: false,
+      freeSpace: undefined,
+    });
     assert.deepEqual(fake.calls.at(-1), { method: 'free_space', params: { path: '/media/nope' } });
 
     const old = createTransmissionClient({ type: 'transmission', url: legacy.url });
-    assert.equal(await old.directoryExists('/media/nope'), false);
+    assert.equal((await old.checkDirectory('/media/nope')).exists, false);
   });
 
   test('does not mistake an unreachable Transmission for a missing folder', async () => {
     const fake = await startFakeTransmission({ directories: ['/media/movies'] });
     await fake.close();
     const client = createTransmissionClient({ type: 'transmission', url: fake.url });
-    await assert.rejects(client.directoryExists('/media/movies'), {
+    await assert.rejects(client.checkDirectory('/media/movies'), {
       name: 'TorrentClientError',
       kind: 'unreachable',
     });

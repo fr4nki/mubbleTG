@@ -19,6 +19,8 @@ const TORRENT_FIELDS = [
   'hash_string',
   'name',
   'percent_done',
+  'rate_download',
+  'eta',
   'status',
   'download_dir',
   'error',
@@ -87,12 +89,16 @@ export const createTransmissionClient = (settings: TransmissionSettings): Torren
     },
 
     // A missing folder comes back as an RPC error or, in some versions, as size_bytes = -1.
-    async directoryExists(path) {
+    async checkDirectory(path) {
       try {
         const { size_bytes } = await call('free_space', { path }, FreeSpaceResultSchema);
-        return size_bytes >= 0;
+        return size_bytes >= 0
+          ? { exists: true, freeSpace: size_bytes }
+          : { exists: false, freeSpace: undefined };
       } catch (error) {
-        if (error instanceof TorrentClientError && error.kind === 'rejected') return false;
+        if (error instanceof TorrentClientError && error.kind === 'rejected') {
+          return { exists: false, freeSpace: undefined };
+        }
         throw error;
       }
     },

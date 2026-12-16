@@ -181,3 +181,33 @@ body > main {
   width: 1.25em;
   height: 1.25em;
 }
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Torrent names are long and often have no spaces to break at. Without a minimum width the column
+   would shrink to a few letters on a phone; the table scrolls sideways instead. */
+.history-name {
+  min-width: 16rem;
+  overflow-wrap: anywhere;
+}
+
+/* The progress line stays on one line; a client's error message below it may wrap. */
+.history-status {
+  white-space: nowrap;
+}
+
+.history-status small {
+  white-space: normal;
+}
+
+.cleanup-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+/* On a phone the menu items go to a second line instead of running off the screen. */
+.main-nav ul {
+  flex-wrap: wrap;
+}

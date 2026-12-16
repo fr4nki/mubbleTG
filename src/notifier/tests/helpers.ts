@@ -1,8 +1,13 @@
+import { createMoveMenus } from '../../bot/index.ts';
 import { createRepositories } from '../../database/index.ts';
 import { createTestDatabase } from '../../database/tests/test-database.ts';
 import { createLogger } from '../../logger/index.ts';
 import { createCaptureLogger } from '../../logger/tests/capture-logger.ts';
-import type { SendMessageOptions, SendMessageResult } from '../../telegram/index.ts';
+import type {
+  EditMessageOptions,
+  SendMessageOptions,
+  SendMessageResult,
+} from '../../telegram/index.ts';
 import type { TorrentClient, TorrentStatus } from '../../torrent-client/index.ts';
 import { createNotifier } from '../notifier.ts';
 
@@ -15,6 +20,8 @@ export const status = (fields: Partial<TorrentStatus> = {}): TorrentStatus => ({
   name: 'Some Movie',
   state: 'downloading',
   progress: 0.5,
+  downloadSpeed: 0,
+  eta: undefined,
   downloadDir: '/data/Movies',
   errorMessage: undefined,
   ...fields,
@@ -62,15 +69,23 @@ export const setupNotifier = ({ configured = true, sendResult = { ok: true } }: 
   } as TorrentClient;
 
   const sent: { chatId: number; text: string; options?: SendMessageOptions }[] = [];
+  const edits: { chatId: number; messageId: number; text: string; options?: EditMessageOptions }[] =
+    [];
+  const moveMenus = createMoveMenus();
   const notifier = createNotifier({
     ...repositories,
+    moveMenus,
     createTorrentClient: () => torrentClient,
     sendMessage: async (_token, chatId, text, options) => {
       sent.push({ chatId, text, options });
       return sendResult;
     },
+    editMessage: async (_token, chatId, messageId, text, options) => {
+      edits.push({ chatId, messageId, text, options });
+      return { ok: true };
+    },
     logger,
   });
 
-  return { notifier, repositories, client, sent, logs: entries };
+  return { notifier, repositories, client, sent, edits, moveMenus, logs: entries };
 };

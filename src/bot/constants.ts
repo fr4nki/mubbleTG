@@ -16,3 +16,5 @@ export const CANCEL_DATA = 'cancel';
 export const MOVE_DATA_PREFIX = 'move:';
 export const MOVE_TO_DATA_PREFIX = 'moveto:';
 export const MOVE_CANCEL_DATA_PREFIX = 'movecancel:';
+
+export const MOVE_MENU_TTL_MS = 5 * 60_000;

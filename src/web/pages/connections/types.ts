@@ -10,7 +10,7 @@ export type TorrentClientFormValues = {
 
 export type TorrentClientForm = z.infer<typeof TorrentClientFormSchema>;
 
-export type SettingsPageState = {
+export type ConnectionsPageState = {
   notice?: string;
   telegram: {
     tokenMask?: string;

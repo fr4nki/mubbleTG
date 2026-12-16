@@ -41,6 +41,8 @@ export const TorrentGetResultSchema = z.object({
       hash_string: z.string(),
       name: z.string(),
       percent_done: z.number(),
+      rate_download: z.number(),
+      eta: z.number(),
       status: z.number().int(),
       download_dir: z.string(),
       error: z.number().int(),

@@ -9,7 +9,7 @@ const checkTelegram = async ({ settings, getBotInfo, logger }: StartupCheckDepen
   if (result.ok) return;
   logger.warn(
     result.reason === 'invalid'
-      ? 'Telegram rejected the bot token: set a new one on the Settings page'
+      ? 'Telegram rejected the bot token: set a new one on the Connections page'
       : 'Telegram is unreachable: the bot will keep retrying',
   );
 };
@@ -22,7 +22,7 @@ const checkTorrentClient = async ({
 }: StartupCheckDependencies) => {
   const clientSettings = settings.get().torrentClient;
   if (!clientSettings) {
-    logger.warn('Torrent client is not configured: set it up on the Settings page');
+    logger.warn('Torrent client is not configured: set it up on the Connections page');
     return;
   }
 
@@ -37,7 +37,7 @@ const checkTorrentClient = async ({
 
   for (const { path } of destinations.list()) {
     try {
-      if (!(await client.directoryExists(path))) {
+      if (!(await client.checkDirectory(path)).exists) {
         logger.warn({ path }, 'Destination folder does not exist in the torrent client');
       }
     } catch (error) {

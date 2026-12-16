@@ -12,7 +12,7 @@ const GONE = 'This folder is no longer configured';
 export const createDestinationsRoutes = ({
   destinations,
   settings,
-  directoryExists,
+  checkDirectory,
 }: DestinationsPageDependencies) => {
   const pageState = (c: Context<AppEnv>): DestinationsPageState => ({
     destinations: destinations.list(),
@@ -38,9 +38,7 @@ export const createDestinationsRoutes = ({
         const destination = findDestination(c.req.param('id'));
         if (!destination) return c.html(statusValue({ state: 'error', message: GONE }));
         const client = settings.get().torrentClient;
-        return c.html(
-          statusValue(await directoryStatus(client, destination.path, directoryExists)),
-        );
+        return c.html(statusValue(await directoryStatus(client, destination.path, checkDirectory)));
       })
 
       .post('/destinations/:id/edit', async (c) => {

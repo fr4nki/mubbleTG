@@ -11,8 +11,11 @@ Send a torrent to a Telegram bot, tap the folder it belongs in, and your torrent
 - ✅ Folder buttons with your own labels, emoji icons and order
 - ✅ Only folders that exist right now are offered; if none do, the client's default folder
 - ✅ Move a torrent to another folder later with one button
+- ✅ Progress, speed and time left right in the bot's message while a torrent downloads
 - ✅ A reply when a download finishes, runs into an error or is removed from the client
+- ✅ Free space on the folder buttons, and a warning on the folders a torrent won't fit in
 - ✅ Spots torrents that are already in the client
+- ✅ A history of everything added through the bot: folder, who sent it, progress and outcome, with an optional automatic cleanup
 - ✅ Answers only the Telegram accounts you allow, and only in private chats
 - ✅ Buttons keep working after a restart
 - ✅ A small web UI for the bot, the client connection, folders and users, with no restart needed
@@ -26,7 +29,7 @@ All three clients get the same features, with a few differences listed in [What 
 
 1. Open [@BotFather](https://t.me/BotFather), send `/newbot` and pick a name and a username for the bot.
 2. Copy the token BotFather gives you.
-3. Open the mubbleTG web UI, go to **Settings → Telegram bot** and paste the token. It's checked with Telegram before it's saved.
+3. Open the mubbleTG web UI, go to **Connections → Telegram bot** and paste the token. It's checked with Telegram before it's saved.
 4. Find your Telegram user ID, for example with [@userinfobot](https://t.me/userinfobot).
 5. Add that ID on the **Telegram users** page. If you've already sent `/start` to the bot, it tells you that you have access.
 
@@ -38,15 +41,15 @@ All three clients get the same features, with a few differences listed in [What 
 
 ## How to use it
 
-| Do this                | And this happens                                                                                                                                                                                                            |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/start`               | The bot says what to send.                                                                                                                                                                                                  |
-| Send a `.torrent` file | The bot asks where to download it: one button for each folder that exists right now, plus **Cancel**. Telegram lets bots download files only up to 20 MB.                                                                   |
-| Send a magnet link     | The same, for a link anywhere in a text message.                                                                                                                                                                            |
-| Tap a folder           | The torrent goes to the client with that folder, and the message turns into `✅ name → folder` with a **Move** button. If the client already has it, the bot says so.                                                       |
-| Tap **Cancel**         | Nothing is added.                                                                                                                                                                                                           |
-| Tap **Move**           | Buttons with the other folders; the client moves the files to the one you tap.                                                                                                                                              |
-| Nothing, just wait     | Replies to the `✅` message: `🎉 Downloaded` when it's done, `⚠️ Download problem` with the error (once for each new error), or `🗑 Removed from the torrent client before it finished`. Torrents are checked once a minute. |
+| Do this                | And this happens                                                                                                                                                                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/start`               | The bot says what to send.                                                                                                                                                                                                                                                          |
+| Send a `.torrent` file | The bot asks where to download it and shows the torrent's size: one button for each folder that exists right now, with its free space, plus **Cancel**. A folder the torrent won't fit in is marked ⚠️ but can still be chosen. Telegram lets bots download files only up to 20 MB. |
+| Send a magnet link     | The same, for a link anywhere in a text message, but without the size: a magnet link doesn't carry it.                                                                                                                                                                              |
+| Tap a folder           | The torrent goes to the client with that folder, and the message turns into `✅ name → folder` with a **Move** button. While it downloads, a last line shows the progress, speed and time left, like `⏳ 42% · 3.1 MB/s · ~12 min`. If the client already has it, the bot says so.  |
+| Tap **Cancel**         | Nothing is added.                                                                                                                                                                                                                                                                   |
+| Tap **Move**           | Buttons with the other folders; the client moves the files to the one you tap.                                                                                                                                                                                                      |
+| Nothing, just wait     | Replies to the `✅` message: `🎉 Downloaded` when it's done, `⚠️ Download problem` with the error (once for each new error), or `🗑 Removed from the torrent client before it finished`. Torrents are checked once a minute.                                                         |
 
 If none of the folders exist when you send a torrent, the bot offers the client's **Default folder** instead.
 
@@ -62,6 +65,8 @@ If none of the folders exist when you send a torrent, the bot offers the client'
 | Move to another folder            |                     ✅                      |                ✅                |            ✅             |
 | Check which folders exist         |                     ✅                      |                ✅                |            ✅             |
 | Spot duplicates                   |                     ✅                      |                ✅                |            ✅             |
+| Progress, speed and time left     |                     ✅                      |                ✅                |            ✅             |
+| Free space on the folder buttons  |                     ✅                      |               ❌ ⁷               |            ✅             |
 | Replies when finished or removed  |                     ✅                      |                ✅                |            ✅             |
 | The error's text in the reply     |                    ✅ ²                     |               ❌ ³               |            ✅             |
 | Mark added torrents               |              ✅ label `mubble`              |         ✅ tag `mubble`          |           ❌ ⁴            |
@@ -74,13 +79,15 @@ If none of the folders exist when you send a torrent, the bot offers the client'
 4. Labels need Deluge's Label plugin.
 5. Leave them empty only if qBittorrent skips authentication for mubbleTG's address. With an API key, the username and password aren't used.
 6. The Web UI password. If the Web UI isn't connected to a daemon, mubbleTG connects it to the first one in its Connection Manager.
+7. qBittorrent's API reports free space only for the disk of its default folder, not for any folder, so the buttons show none.
 
-The URL is the client's API address, not the page you open in the browser. If it's wrong, the settings page tells you how it should end.
+The URL is the client's API address, not the page you open in the browser. If it's wrong, the **Connections** page tells you how it should end.
 
 ## The web UI
 
-- **Settings**: the bot token and the torrent client connection. Both are checked before they're saved, and the status shows whether they answer right now. When you pick a client, the form shows its URL example and minimum version.
-- **Destinations**: the folders from `DESTINATIONS`, in the order of the bot's buttons. Give each one a label (the folder's name by default) and an optional emoji icon, move them up and down, and see whether each folder exists. The torrent client checks that from its own side, because it's the one writing there.
+- **History**, the start page: every torrent added through the bot, newest first, 100 at a time. It shows the folder, who sent it and the status: progress, speed and time left while it downloads (asked of the client when you open the page), then how long it took or that it was removed. Times are shown in your browser's time zone. **Auto cleanup** removes old entries once a day, week or month and keeps the newest ones (1000 by default); it's off until you turn it on, and **Clean up now** does the same at once, after a confirmation. Entries of torrents still downloading are never removed.
+- **Connections**: the bot token and the torrent client connection. Both are checked before they're saved, and the status shows whether they answer right now. When you pick a client, the form shows its URL example and minimum version.
+- **Destinations**: the folders from `DESTINATIONS`, in the order of the bot's buttons. Give each one a label (the folder's name by default) and an optional emoji icon, move them up and down, and see whether each folder exists and how much space is free there. The torrent client checks that from its own side, because it's the one writing there.
 - **Telegram users**: who may use the bot, by Telegram ID.
 - **Web admins**: who may sign in to the web UI when `AUTH_ENABLED=true`. The main admin comes from environment variables and can't be changed or deleted here.
 
@@ -89,7 +96,7 @@ Tokens, passwords and API keys are never shown in the web UI after they're saved
 <table>
   <tr>
     <td width="33%"><img src="assets/screenshots/login.png" width="100%" alt="Sign-in page"></td>
-    <td width="33%"><img src="assets/screenshots/settings.png" width="100%" alt="Settings page"></td>
+    <td width="33%"><img src="assets/screenshots/connections.png" width="100%" alt="Connections page"></td>
     <td width="33%"><img src="assets/screenshots/destinations.png" width="100%" alt="Destinations page"></td>
   </tr>
 </table>
@@ -148,7 +155,7 @@ To start it, clone this repository, set `PUBLIC_URL` and `DESTINATIONS` in `dock
 docker compose up -d --build
 ```
 
-Then open the web UI, add the bot token and the torrent client on **Settings**, and add yourself on **Telegram users**.
+Then open the web UI, add the bot token and the torrent client on **Connections**, and add yourself on **Telegram users**.
 
 ## Web UI login
 

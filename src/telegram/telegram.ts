@@ -1,6 +1,13 @@
 import { GrammyError } from 'grammy';
 import { createApi } from './helpers.ts';
-import type { ApiOptions, BotInfoResult, SendMessageOptions, SendMessageResult } from './types.ts';
+import type {
+  ApiOptions,
+  BotInfoResult,
+  EditMessageOptions,
+  EditMessageResult,
+  SendMessageOptions,
+  SendMessageResult,
+} from './types.ts';
 
 // Telegram answers 401/404 for a wrong token; anything else (5xx, network) says nothing about the token.
 const TOKEN_REJECTED_CODES = new Set([401, 404]);
@@ -43,5 +50,28 @@ export const sendMessage = async (
     if (isNotStarted(error)) return { ok: false, reason: 'not-started' };
     const rejected = TOKEN_REJECTED_CODES.has(error.error_code);
     return { ok: false, reason: rejected ? 'invalid-token' : 'unreachable' };
+  }
+};
+
+export const editMessageText = async (
+  token: string,
+  chatId: number,
+  messageId: number,
+  text: string,
+  options: EditMessageOptions = {},
+): Promise<EditMessageResult> => {
+  const { replyMarkup } = options;
+  try {
+    await createApi(token, options).editMessageText(chatId, messageId, text, {
+      ...(replyMarkup && { reply_markup: replyMarkup }),
+    });
+    return { ok: true };
+  } catch (error) {
+    if (!(error instanceof GrammyError)) return { ok: false, reason: 'unreachable' };
+    if (/message is not modified/i.test(error.description))
+      return { ok: false, reason: 'unchanged' };
+    if (TOKEN_REJECTED_CODES.has(error.error_code)) return { ok: false, reason: 'invalid-token' };
+    if (error.error_code === 400 || error.error_code === 403) return { ok: false, reason: 'gone' };
+    return { ok: false, reason: 'unreachable' };
   }
 };

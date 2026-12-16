@@ -1,9 +1,13 @@
 import type { z } from 'zod';
-import type { SettingsSchema } from './schema.ts';
+import type { HistoryCleanupSchema, SettingsSchema } from './schema.ts';
 
 export type Settings = z.infer<typeof SettingsSchema>;
 
 export type SettingKey = keyof Settings;
+
+export type HistoryCleanupSettings = z.infer<typeof HistoryCleanupSchema>;
+
+export type HistoryCleanupInterval = HistoryCleanupSettings['interval'];
 
 export type SettingRow = {
   key: string;

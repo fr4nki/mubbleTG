@@ -7,6 +7,7 @@ export type {
   AddOptions,
   AddResult,
   ClientInfo,
+  DirectoryCheck,
   TorrentClient,
   TorrentClientErrorKind,
   TorrentClientSettings,

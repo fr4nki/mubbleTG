@@ -1,20 +1,24 @@
 import type { Destination } from '../database/index.ts';
+import { formatBytes } from '../format/index.ts';
 import type { Logger } from '../logger/index.ts';
 import { BOT_TEXTS } from '../telegram/index.ts';
 import type { TorrentClient } from '../torrent-client/index.ts';
 import { describeClientError } from './helpers.ts';
-import type { BotDependencies } from './types.ts';
+import type { BotDependencies, FolderOption } from './types.ts';
 
 // An empty list of folders means only the client's default folder is offered.
-export type FolderChoice = { ok: true; folders: Destination[] } | { ok: false; text: string };
+export type FolderChoice = { ok: true; folders: FolderOption[] } | { ok: false; text: string };
 
 // Only folders the torrent client actually has are offered: downloading into a missing one fails.
 export const existingFolders = async (
   client: TorrentClient,
   destinations: Destination[],
-): Promise<Destination[]> => {
-  const found = await Promise.all(destinations.map(({ path }) => client.directoryExists(path)));
-  return destinations.filter((_, index) => found[index]);
+): Promise<FolderOption[]> => {
+  const checks = await Promise.all(destinations.map(({ path }) => client.checkDirectory(path)));
+  return destinations.flatMap((destination, index) => {
+    const check = checks[index];
+    return check?.exists ? [{ destination, freeSpace: check.freeSpace }] : [];
+  });
 };
 
 export const loadFolderChoice = async ({
@@ -34,8 +38,11 @@ export const loadFolderChoice = async ({
   }
 };
 
-export const choicePrompt = (folders: Destination[]): string =>
-  folders.length > 0 ? BOT_TEXTS.chooseFolder : BOT_TEXTS.noFoldersUseDefault;
+// The size is known only for a .torrent file, not for a magnet link.
+export const choicePrompt = (folders: FolderOption[], size: number | undefined): string => {
+  const prompt = folders.length > 0 ? BOT_TEXTS.chooseFolder : BOT_TEXTS.noFoldersUseDefault;
+  return size === undefined ? prompt : `${prompt}\n${BOT_TEXTS.torrentSize(formatBytes(size))}`;
+};
 
 // The client picked the folder itself, so the history asks it where the torrent went.
 export const actualDownloadDir = async (

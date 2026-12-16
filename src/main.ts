@@ -1,12 +1,13 @@
 import { serve } from '@hono/node-server';
 import { createAdminsService, initAuth } from './auth/index.ts';
-import { createBot } from './bot/index.ts';
+import { createBot, createMoveMenus } from './bot/index.ts';
 import { loadConfigOrExit } from './config/index.ts';
 import { createRepositories, initDatabaseOrExit } from './database/index.ts';
+import { createHistoryCleanup } from './history-cleanup/index.ts';
 import { createLogger } from './logger/index.ts';
 import { createNotifier } from './notifier/index.ts';
 import { createRuntime, registerShutdown } from './runtime/index.ts';
-import { getBotInfo, sendMessage } from './telegram/index.ts';
+import { editMessageText, getBotInfo, sendMessage } from './telegram/index.ts';
 import { createTorrentClient } from './torrent-client/index.ts';
 import { createApp } from './web/index.ts';
 
@@ -23,10 +24,22 @@ const authService = initAuth({
   logger: logger.child({ module: 'auth' }),
 });
 
+const historyCleanup = createHistoryCleanup({
+  settings: repositories.settings,
+  history: repositories.history,
+  logger: logger.child({ module: 'history-cleanup' }),
+});
+historyCleanup.start();
+
+// Shared by the bot and the notifier, and kept across bot restarts.
+const moveMenus = createMoveMenus();
+
 const notifier = createNotifier({
   ...repositories,
+  moveMenus,
   createTorrentClient,
   sendMessage,
+  editMessage: editMessageText,
   logger: logger.child({ module: 'notifier' }),
 });
 
@@ -40,6 +53,7 @@ const runtime = createRuntime({
     createBot(token, {
       ...repositories,
       createTorrentClient,
+      moveMenus,
       logger: logger.child({ module: 'bot' }),
     }),
   logger: logger.child({ module: 'runtime' }),
@@ -54,8 +68,11 @@ const app = createApp({
   getBotInfo,
   checkTorrentClient: (settings) => createTorrentClient(settings).getInfo(),
   onBotTokenChanged: () => void runtime.restartBot(),
+  history: repositories.history,
+  historyCleanup,
+  getTorrents: (client, hashes) => createTorrentClient(client).getTorrents(hashes),
   destinations: repositories.destinations,
-  directoryExists: (client, path) => createTorrentClient(client).directoryExists(path),
+  checkDirectory: (client, path) => createTorrentClient(client).checkDirectory(path),
   telegramUsers: repositories.telegramUsers,
   sendMessage,
   adminsService: createAdminsService({
@@ -71,6 +88,7 @@ void runtime.start();
 
 registerShutdown(logger, async () => {
   await runtime.stop();
+  historyCleanup.stop();
   server.close();
   database.close();
 });

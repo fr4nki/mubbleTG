@@ -9,7 +9,7 @@ import {
   LOGIN_FIELD_CLIENTS,
 } from './constants.ts';
 import { clientRequirement } from './helpers.ts';
-import type { ConnectionStatus, SettingsPageState } from './types.ts';
+import type { ConnectionStatus, ConnectionsPageState } from './types.ts';
 
 // Rendered immediately; htmx replaces it with the live status once the page has loaded.
 const statusPlaceholder = (url: string) =>
@@ -36,8 +36,8 @@ const collapsible = (collapse: boolean, open: boolean, summary: string, content:
     ? html`<details ${open ? 'open' : ''}><summary>${summary}</summary>${content}</details>`
     : content;
 
-const telegramForm = ({ tokenMask, error }: SettingsPageState['telegram']) => html`<form
-    method="post" action="/settings/telegram">
+const telegramForm = ({ tokenMask, error }: ConnectionsPageState['telegram']) => html`<form
+    method="post" action="/connections/telegram">
     <label>
       ${tokenMask ? 'New token' : 'Token'}
       <input name="token" autocomplete="off" required placeholder="123456789:AA…"
@@ -48,20 +48,20 @@ const telegramForm = ({ tokenMask, error }: SettingsPageState['telegram']) => ht
   </form>
   ${
     tokenMask
-      ? html`<form method="post" action="/settings/telegram/delete">
+      ? html`<form method="post" action="/connections/telegram/delete">
           <button type="submit" class="secondary outline">Delete token</button>
         </form>`
       : ''
   }`;
 
-const telegramSection = (telegram: SettingsPageState['telegram']) => html`<article>
+const telegramSection = (telegram: ConnectionsPageState['telegram']) => html`<article>
   <header><h2>Telegram bot</h2></header>
-  ${statusPlaceholder('/settings/status/telegram')}
+  ${statusPlaceholder('/connections/status/telegram')}
   ${telegram.tokenMask ? html`<p>Token: <code>${telegram.tokenMask}</code></p>` : ''}
   ${collapsible(Boolean(telegram.tokenMask), Boolean(telegram.error), 'Change token', telegramForm(telegram))}
 </article>`;
 
-// settings.js reads the data attributes to update the example, the note and the fields on change.
+// connections.js reads the data attributes to update the example, the note and the fields on change.
 const clientOption = (type: TorrentClientType, selected: TorrentClientType) =>
   html`<option value="${type}" ${type === selected ? 'selected' : ''}
     data-placeholder="${CLIENT_URL_EXAMPLES[type]}" data-hint="${clientRequirement(type)}">
@@ -78,7 +78,7 @@ const torrentClientForm = ({
   hasPassword,
   hasApiKey,
   error,
-}: SettingsPageState['torrentClient']) => html`<form method="post" action="/settings/torrent-client">
+}: ConnectionsPageState['torrentClient']) => html`<form method="post" action="/connections/torrent-client">
     <label>
       Client
       <select name="type" data-client-select>
@@ -112,19 +112,19 @@ const torrentClientForm = ({
     ${error ? html`<p role="alert"><mark>${error}</mark></p>` : ''}
     <button type="submit">Check and save</button>
   </form>
-  <script src="/static/settings.js" defer></script>`;
+  <script src="/static/connections.js" defer></script>`;
 
-const torrentClientSection = (client: SettingsPageState['torrentClient']) => html`<article>
+const torrentClientSection = (client: ConnectionsPageState['torrentClient']) => html`<article>
   <header><h2>Torrent client</h2></header>
-  ${statusPlaceholder('/settings/status/torrent-client')}
+  ${statusPlaceholder('/connections/status/torrent-client')}
   ${client.savedUrl ? html`<p>Address: <code>${client.savedUrl}</code></p>` : ''}
   ${collapsible(Boolean(client.savedUrl), Boolean(client.error), 'Change connection', torrentClientForm(client))}
 </article>`;
 
-export const settingsPage = (state: SettingsPageState, username: string | undefined) =>
+export const connectionsPage = (state: ConnectionsPageState, username: string | undefined) =>
   layout(
-    'Settings',
-    html`<h1>Settings</h1>
+    'Connections',
+    html`<h1>Connections</h1>
       <p>
         Connections to Telegram and the torrent client. Both are checked before saving, and the
         status shows whether they answer right now.
@@ -132,5 +132,5 @@ export const settingsPage = (state: SettingsPageState, username: string | undefi
       ${state.notice ? html`<p role="status"><ins>${state.notice}</ins></p>` : ''}
       ${telegramSection(state.telegram)}
       ${torrentClientSection(state.torrentClient)}`,
-    { username, currentPath: '/settings' },
+    { username, currentPath: '/connections' },
   );

@@ -3,7 +3,8 @@ import { logOutIcon } from '../icons/index.ts';
 import { footer } from './footer.ts';
 
 const NAV_ITEMS = [
-  { href: '/settings', label: 'Settings' },
+  { href: '/history', label: 'History' },
+  { href: '/connections', label: 'Connections' },
   { href: '/destinations', label: 'Destinations' },
   { href: '/telegram-users', label: 'Telegram users' },
   { href: '/web-admins', label: 'Web admins' },
@@ -59,7 +60,7 @@ export const layout = (
               }
             </nav>
             <hr>
-            <nav>
+            <nav class="main-nav">
               <ul>
                 ${NAV_ITEMS.map(
                   ({ href, label }) =>

@@ -14,6 +14,10 @@ export const BOT_TEXTS = {
   foldersUnavailable: (reason: string) =>
     `I can't check the download folders: ${reason}. Try again later.`,
   chooseFolder: 'Where should I download it?',
+  torrentSize: (size: string) => `Size: ${size}`,
+  // ⚠️ marks a folder with less free space than the torrent needs; it can still be chosen.
+  folderButton: (title: string, freeSpace: string | undefined, fits: boolean) =>
+    `${fits ? '' : '⚠️ '}${title}${freeSpace === undefined ? '' : ` · ${freeSpace} free`}`,
   cancelButton: 'Cancel',
   cancelled: 'Cancelled.',
   moveButton: 'Move',
@@ -32,6 +36,15 @@ export const BOT_TEXTS = {
     rejected: 'the torrent client refused it',
   },
   added: (name: string, folder: string) => `✅ ${name}\n→ ${folder}`,
+  // The last line of the "added" message while the torrent downloads; speed and time when known.
+  progress: {
+    downloading: (percent: string, speed?: string, eta?: string) =>
+      [`⏳ ${percent}`, speed && `${speed}/s`, eta && `~${eta}`].filter(Boolean).join(' · '),
+    queued: (percent: string) => `🕒 Queued · ${percent}`,
+    stopped: (percent: string) => `⏸ Paused · ${percent}`,
+    checking: (percent: string) => `🔍 Checking · ${percent}`,
+    error: (percent: string) => `⚠️ Error · ${percent}`,
+  },
   duplicate: (name: string) => `Already in the torrent client: ${name}`,
   // Replies to the "✅ name → folder" message, so the name and folder aren't repeated.
   downloaded: '🎉 Downloaded',

@@ -31,11 +31,14 @@ test('asks the torrent client whether each folder exists', async () => {
 
   const configured = setupDestinationsApp({
     client: CLIENT,
-    directoryExists: async (_client, path) => path === '/media/movies',
+    checkDirectory: async (_client, path) =>
+      path === '/media/movies'
+        ? { exists: true, freeSpace: 1.2 * 1024 ** 4 }
+        : { exists: false, freeSpace: undefined },
   });
   assert.match(
     await get(configured.app, `/destinations/${configured.idOf('/media/movies')}/status`),
-    /<ins>found<\/ins>/,
+    /<ins>found<\/ins> · 1\.2 TB free/,
   );
   assert.match(
     await get(configured.app, `/destinations/${configured.idOf('/media/tv')}/status`),
@@ -45,7 +48,7 @@ test('asks the torrent client whether each folder exists', async () => {
 
   const unreachable = setupDestinationsApp({
     client: CLIENT,
-    directoryExists: async () => {
+    checkDirectory: async () => {
       throw new TorrentClientError('unreachable', 'Transmission is unreachable');
     },
   });

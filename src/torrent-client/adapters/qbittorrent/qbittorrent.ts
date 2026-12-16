@@ -80,13 +80,16 @@ export const createQbittorrentClient = (settings: QbittorrentSettings): TorrentC
       return (await findTorrents(hashes)).map(toTorrentStatus);
     },
 
-    // A missing folder is HTTP 404, a path that isn't absolute HTTP 400.
-    async directoryExists(path) {
+    // A missing folder is HTTP 404, a path that isn't absolute HTTP 400. Free space is only known
+    // for the disk of qBittorrent's default folder, so none is reported for any folder.
+    async checkDirectory(path) {
       const query = new URLSearchParams({ dirPath: path, mode: 'dirs' });
       const response = await api.request(`app/getDirectoryContent?${query}`);
-      if (response.status === 404 || response.status === 400) return false;
+      if (response.status === 404 || response.status === 400) {
+        return { exists: false, freeSpace: undefined };
+      }
       api.check('app/getDirectoryContent', response);
-      return true;
+      return { exists: true, freeSpace: undefined };
     },
   };
 };

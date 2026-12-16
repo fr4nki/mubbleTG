@@ -14,6 +14,7 @@ const FILE_SOURCE: TorrentSource = {
   data: FILE_DATA,
   infoHash: FILE_HASH,
   name: 'x',
+  size: 1,
 };
 
 const MAGNET_HASH = 'c12fe1c06bba254a9dc9f519b335aa7c1367a88a';
@@ -170,6 +171,7 @@ describe('qbittorrent adapter', () => {
       data: Buffer.from('d'),
       infoHash: 'a',
       name: 'b',
+      size: 1,
     };
     await assert.rejects(createQbittorrentClient(withLogin(fake.url)).add(broken, {}), {
       kind: 'rejected',
@@ -196,10 +198,17 @@ describe('qbittorrent adapter', () => {
         name: 'Example',
         state: 'seeding',
         progress: 1,
+        downloadSpeed: 0,
+        eta: undefined,
         downloadDir: '/data/tv',
         errorMessage: undefined,
       },
     ]);
+
+    if (torrent) Object.assign(torrent, { state: 'downloading', dlspeed: 2_000_000, eta: 90 });
+    const [downloading] = await client.getTorrents([MAGNET_HASH]);
+    assert.equal(downloading?.downloadSpeed, 2_000_000);
+    assert.equal(downloading?.eta, 90);
 
     if (torrent) Object.assign(torrent, { state: 'missingFiles', progress: 0.5 });
     const [missing] = await client.getTorrents([MAGNET_HASH]);
@@ -218,12 +227,15 @@ describe('qbittorrent adapter', () => {
     assert.equal(fake.torrents.get(MAGNET_HASH)?.save_path, '/data/movies');
   });
 
-  test('checks whether a folder exists', async (t) => {
+  test('checks whether a folder exists, without free space', async (t) => {
     const fake = await startFakeQbittorrent({ directories: ['/data/tv'] });
     t.after(fake.close);
     const client = createQbittorrentClient(withLogin(fake.url));
-    assert.equal(await client.directoryExists('/data/tv'), true);
-    assert.equal(await client.directoryExists('/data/nope'), false);
-    assert.equal(await client.directoryExists('data/tv'), false);
+    assert.deepEqual(await client.checkDirectory('/data/tv'), {
+      exists: true,
+      freeSpace: undefined,
+    });
+    assert.equal((await client.checkDirectory('/data/nope')).exists, false);
+    assert.equal((await client.checkDirectory('data/tv')).exists, false);
   });
 });

@@ -25,6 +25,14 @@ test('announces a finished download as a reply and stops watching it', async () 
     },
   ]);
   assert.deepEqual(repositories.history.open(), []);
+  assert.equal(repositories.history.list({ limit: 1 })[0]?.outcome, 'downloaded');
+});
+
+test('keeps the real name of a magnet link once the client knows it', async () => {
+  const { notifier, repositories, client } = setupNotifier();
+  client.statuses = [status({ name: 'Some.Movie.2160p.mkv' })];
+  await notifier.checkNow();
+  assert.equal(repositories.history.list({ limit: 1 })[0]?.name, 'Some.Movie.2160p.mkv');
 });
 
 test('reports an error once, a different error again, and still the finish later', async () => {
@@ -69,6 +77,7 @@ test('says so when the torrent was removed from the client before finishing', as
     [BOT_TEXTS.torrentRemoved],
   );
   assert.deepEqual(repositories.history.open(), []);
+  assert.equal(repositories.history.list({ limit: 1 })[0]?.outcome, 'removed');
 });
 
 test('tells nothing to a user who lost access, but stops watching the torrent', async () => {
@@ -98,7 +107,7 @@ test('does not ask the client anything without a bot, a client or watched torren
   assert.equal(unconfigured.client.requests, 0);
 
   const nothingOpen = setupNotifier();
-  nothingOpen.repositories.history.close(HASH);
+  nothingOpen.repositories.history.close(HASH, 'downloaded');
   await nothingOpen.notifier.checkNow();
   assert.equal(nothingOpen.client.requests, 0);
 });
@@ -130,4 +139,54 @@ test('never runs two rounds at once', async () => {
   release();
   await Promise.all([first, second]);
   assert.equal(client.requests, 1);
+});
+
+test('shows the progress in the bot message while downloading, keeping the Move button', async () => {
+  const { notifier, client, sent, edits } = setupNotifier();
+  client.statuses = [status({ progress: 0.429, downloadSpeed: 3_250_000, eta: 720 })];
+  await notifier.checkNow();
+
+  assert.deepEqual(sent, []);
+  assert.equal(edits.length, 1);
+  assert.equal(edits[0]?.messageId, 11);
+  assert.equal(edits[0]?.text, '✅ Some Movie\n→ Movies\n⏳ 42% · 3.1 MB/s · ~12 min');
+  const keyboard = edits[0]?.options?.replyMarkup?.inline_keyboard;
+  assert.equal(keyboard?.[0]?.[0]?.text, BOT_TEXTS.moveButton);
+
+  client.statuses = [status({ state: 'stopped', progress: 0.5 })];
+  await notifier.checkNow();
+  assert.equal(edits[1]?.text, '✅ Some Movie\n→ Movies\n⏸ Paused · 50%');
+});
+
+test('drops the progress line once the torrent is done, then replies', async () => {
+  const { notifier, client, sent, edits } = setupNotifier();
+  client.statuses = [status({ progress: 1, state: 'seeding' })];
+  await notifier.checkNow();
+
+  assert.deepEqual(
+    edits.map((edit) => edit.text),
+    ['✅ Some Movie\n→ Movies'],
+  );
+  assert.deepEqual(
+    sent.map((message) => message.text),
+    [BOT_TEXTS.downloaded],
+  );
+});
+
+test('does not touch the messages of a user who lost access', async () => {
+  const { notifier, repositories, edits } = setupNotifier();
+  repositories.telegramUsers.remove(USER_ID);
+  await notifier.checkNow();
+  assert.deepEqual(edits, []);
+});
+
+test('leaves the message alone while someone is choosing where to move the torrent', async () => {
+  const { notifier, edits, moveMenus } = setupNotifier();
+  moveMenus.open(HASH);
+  await notifier.checkNow();
+  assert.deepEqual(edits, []);
+
+  moveMenus.close(HASH);
+  await notifier.checkNow();
+  assert.equal(edits.length, 1);
 });

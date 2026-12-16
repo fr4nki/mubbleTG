@@ -2,6 +2,7 @@ import { createAdminsService, hashPassword, initAuth } from '../../../../auth/in
 import { createRepositories } from '../../../../database/index.ts';
 import { createTestDatabase } from '../../../../database/tests/test-database.ts';
 import { createLogger } from '../../../../logger/index.ts';
+import { historyDependencies } from '../../../tests/history-dependencies.ts';
 import { createApp } from '../../../web.ts';
 
 export const ORIGIN = 'http://mubble.test';
@@ -29,8 +30,9 @@ export const setupWebAdminsApp = async ({ authEnabled = true } = {}) => {
     settings: repositories.settings,
     onBotTokenChanged: () => {},
     telegramUsers: repositories.telegramUsers,
+    ...historyDependencies(repositories),
     destinations: repositories.destinations,
-    directoryExists: async () => true,
+    checkDirectory: async () => ({ exists: true, freeSpace: undefined }),
     sendMessage: async () => ({ ok: true }),
     getBotInfo: async () => ({ ok: false, reason: 'unreachable' }),
     checkTorrentClient: async () => {

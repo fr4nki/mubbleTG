@@ -23,6 +23,6 @@ test('gzips text responses for browsers that accept it, and they still revalidat
   });
   assert.equal(repeat.status, 304);
 
-  const page = await app.request('/settings', { headers: { 'Accept-Encoding': 'gzip' } });
+  const page = await app.request('/connections', { headers: { 'Accept-Encoding': 'gzip' } });
   assert.equal(page.headers.get('content-encoding'), 'gzip');
 });

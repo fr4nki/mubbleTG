@@ -28,12 +28,15 @@ export const createMoveHandler = (deps: BotDependencies) => {
     if (choice.folders.length === 0) {
       return ctx.answerCallbackQuery({ text: BOT_TEXTS.noFoldersToMove, show_alert: true });
     }
+    deps.moveMenus.open(hash);
     await ctx.editMessageReplyMarkup({ reply_markup: moveTargetKeyboard(choice.folders, hash) });
     return ctx.answerCallbackQuery();
   });
 
   composer.callbackQuery(MOVE_CANCEL_DATA, async (ctx) => {
-    await ctx.editMessageReplyMarkup({ reply_markup: moveKeyboard(ctx.match[1] ?? '') });
+    const hash = ctx.match[1] ?? '';
+    deps.moveMenus.close(hash);
+    await ctx.editMessageReplyMarkup({ reply_markup: moveKeyboard(hash) });
     return ctx.answerCallbackQuery();
   });
 
@@ -47,7 +50,7 @@ export const createMoveHandler = (deps: BotDependencies) => {
     const destination = deps.destinations.get(Number(ctx.match[1]));
     try {
       const available =
-        destination !== undefined && (await client.directoryExists(destination.path));
+        destination !== undefined && (await client.checkDirectory(destination.path)).exists;
       if (!destination || !available) {
         const choice = await loadFolderChoice(deps);
         const folders = choice.ok ? choice.folders : [];
@@ -58,11 +61,13 @@ export const createMoveHandler = (deps: BotDependencies) => {
       // Transmission silently ignores unknown hashes, so the torrent is looked up first.
       const [torrent] = await client.getTorrents([hash]);
       if (!torrent) {
+        deps.moveMenus.close(hash);
         await ctx.editMessageText(BOT_TEXTS.torrentGone);
         return ctx.answerCallbackQuery();
       }
 
       await client.move(hash, destination.path);
+      deps.moveMenus.close(hash);
       deps.history.updateLocation(hash, {
         destinationId: destination.id,
         downloadDir: destination.path,

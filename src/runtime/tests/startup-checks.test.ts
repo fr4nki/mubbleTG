@@ -11,7 +11,10 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 test('warns about every destination folder the torrent client does not have', async () => {
   const { runtime, repositories, entries } = setupRuntime({
     getInfo: async () => ({ client: 'transmission', version: '4.1.5' }),
-    directoryExists: async (path: string) => path === '/data/Movies',
+    checkDirectory: async (path: string) => ({
+      exists: path === '/data/Movies',
+      freeSpace: undefined,
+    }),
   });
   repositories.destinations.sync(['/data/Movies', '/data/Missing']);
   repositories.settings.set('torrentClient', CLIENT);
@@ -35,7 +38,7 @@ test('only warns when the torrent client is missing or unreachable', async () =>
   assert.ok(
     unconfigured
       .messages()
-      .includes('Torrent client is not configured: set it up on the Settings page'),
+      .includes('Torrent client is not configured: set it up on the Connections page'),
   );
 
   const unreachable = setupRuntime({
@@ -51,7 +54,7 @@ test('only warns when the torrent client is missing or unreachable', async () =>
 
 test('warns when Telegram rejects the token or cannot be reached', async () => {
   for (const [reason, message] of [
-    ['invalid', 'Telegram rejected the bot token: set a new one on the Settings page'],
+    ['invalid', 'Telegram rejected the bot token: set a new one on the Connections page'],
     ['unreachable', 'Telegram is unreachable: the bot will keep retrying'],
   ] as const) {
     const setup = setupRuntime({}, { telegram: { ok: false, reason } });

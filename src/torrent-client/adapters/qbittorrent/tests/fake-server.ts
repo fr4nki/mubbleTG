@@ -11,6 +11,8 @@ type FakeTorrent = {
   name: string;
   state: string;
   progress: number;
+  dlspeed: number;
+  eta: number;
   save_path: string;
   tags: string;
 };
@@ -109,6 +111,8 @@ export const startFakeQbittorrent = async (options: FakeOptions = {}) => {
           name,
           state: 'downloading',
           progress: 0,
+          dlspeed: 0,
+          eta: 8_640_000,
           save_path: typeof savePath === 'string' ? savePath : DEFAULT_SAVE_PATH,
           tags: String(form?.get('tags') ?? ''),
         });

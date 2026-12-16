@@ -1,3 +1,9 @@
-export { getBotInfo, sendMessage } from './telegram.ts';
+export { editMessageText, getBotInfo, sendMessage } from './telegram.ts';
 export { BOT_TEXTS } from './texts.ts';
-export type { BotInfoResult, SendMessageOptions, SendMessageResult } from './types.ts';
+export type {
+  BotInfoResult,
+  EditMessageOptions,
+  EditMessageResult,
+  SendMessageOptions,
+  SendMessageResult,
+} from './types.ts';

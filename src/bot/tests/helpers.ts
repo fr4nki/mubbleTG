@@ -13,11 +13,16 @@ import {
   type TorrentSource,
 } from '../../torrent-client/index.ts';
 import { createBot } from '../bot.ts';
+import { createMoveMenus } from '../move-menus.ts';
 
 export const TOKEN = '123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 export const USER_ID = 42;
 export const STRANGER_ID = 7;
-export const TORRENT_FILE = Buffer.from('d4:infod4:name5:movie6:pieces0:ee', 'latin1');
+// A 4 GB single-file torrent.
+export const TORRENT_FILE = Buffer.from(
+  'd4:infod6:lengthi4294967296e4:name5:movie6:pieces0:ee',
+  'latin1',
+);
 export const MAGNET = 'magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&dn=Example';
 export const CLIENT_DEFAULT_DIR = '/downloads/complete';
 export const CLIENT: TorrentClientSettings = { type: 'transmission', url: 'http://t.test/rpc' };
@@ -35,6 +40,8 @@ type Setup = {
   fileBody?: Buffer;
   // Folders the fake torrent client has; all configured ones by default.
   existing?: string[];
+  // Free space the client reports per folder; none by default, like qBittorrent.
+  freeSpace?: Record<string, number>;
   checkFails?: boolean;
   // The torrent was removed from the client before a move.
   gone?: boolean;
@@ -75,6 +82,7 @@ export const setupBot = async ({
   add,
   fileBody = TORRENT_FILE,
   existing = ['/data/Movies', '/data/TvShows'],
+  freeSpace = {},
   checkFails = false,
   gone = false,
 }: Setup = {}) => {
@@ -90,9 +98,9 @@ export const setupBot = async ({
   const moved: { hash: string; downloadDir: string }[] = [];
 
   const torrentClient = {
-    directoryExists: async (path: string) => {
+    checkDirectory: async (path: string) => {
       if (checkFails) throw new TorrentClientError('unreachable', 'down');
-      return existing.includes(path);
+      return { exists: existing.includes(path), freeSpace: freeSpace[path] };
     },
     move: async (hash: string, downloadDir: string) => {
       moved.push({ hash, downloadDir });
@@ -103,6 +111,8 @@ export const setupBot = async ({
         name: 'movie',
         state: 'downloading' as const,
         progress: 0,
+        downloadSpeed: 0,
+        eta: undefined,
         downloadDir: CLIENT_DEFAULT_DIR,
         errorMessage: undefined,
       })),
@@ -112,9 +122,15 @@ export const setupBot = async ({
     },
   } as TorrentClient;
 
+  const moveMenus = createMoveMenus();
   const bot = createBot(
     TOKEN,
-    { ...repositories, createTorrentClient: () => torrentClient, logger: createLogger('silent') },
+    {
+      ...repositories,
+      createTorrentClient: () => torrentClient,
+      moveMenus,
+      logger: createLogger('silent'),
+    },
     { apiRoot: files.apiRoot, botInfo: BOT_INFO },
   );
   bot.api.config.use(async (_previous, method, payload) => {
@@ -129,7 +145,17 @@ export const setupBot = async ({
       .prepare('SELECT hash, name, download_dir, telegram_id, message_id FROM history')
       .all()
       .map((row) => ({ ...row }));
-  return { bot, repositories, calls, callsTo, added, moved, history, close: files.close };
+  return {
+    bot,
+    repositories,
+    calls,
+    callsTo,
+    added,
+    moved,
+    history,
+    moveMenus,
+    close: files.close,
+  };
 };
 
 let updateId = 0;

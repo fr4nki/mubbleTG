@@ -14,6 +14,7 @@ const FILE_SOURCE: TorrentSource = {
   data: FILE_DATA,
   infoHash: FILE_HASH,
   name: 'x',
+  size: 1,
 };
 
 const MAGNET_HASH = 'c12fe1c06bba254a9dc9f519b335aa7c1367a88a';
@@ -140,10 +141,24 @@ describe('deluge adapter', () => {
         name: 'Example',
         state: 'seeding',
         progress: 1,
+        downloadSpeed: 0,
+        eta: undefined,
         downloadDir: '/data/tv',
         errorMessage: undefined,
       },
     ]);
+
+    if (torrent) {
+      Object.assign(torrent, {
+        state: 'Downloading',
+        progress: 10,
+        download_payload_rate: 500_000,
+        eta: 300,
+      });
+    }
+    const [downloading] = await client.getTorrents([MAGNET_HASH]);
+    assert.equal(downloading?.downloadSpeed, 500_000);
+    assert.equal(downloading?.eta, 300);
 
     if (torrent) Object.assign(torrent, { state: 'Error', progress: 42.5, message: 'Disk full' });
     const [failed] = await client.getTorrents([MAGNET_HASH]);
@@ -171,8 +186,14 @@ describe('deluge adapter', () => {
 
     for (const url of [fake.url, raising.url]) {
       const client = createDelugeClient(settingsFor(url));
-      assert.equal(await client.directoryExists('/data/tv'), true);
-      assert.equal(await client.directoryExists('/data/nope'), false);
+      assert.deepEqual(await client.checkDirectory('/data/tv'), {
+        exists: true,
+        freeSpace: 1_000_000_000,
+      });
+      assert.deepEqual(await client.checkDirectory('/data/nope'), {
+        exists: false,
+        freeSpace: undefined,
+      });
     }
   });
 });

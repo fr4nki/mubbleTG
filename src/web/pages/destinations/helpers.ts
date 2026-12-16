@@ -25,11 +25,12 @@ export const noticeFromQuery = (query: Record<string, string | undefined>): stri
 export const directoryStatus = async (
   client: TorrentClientSettings | undefined,
   path: string,
-  directoryExists: DestinationsPageDependencies['directoryExists'],
+  checkDirectory: DestinationsPageDependencies['checkDirectory'],
 ): Promise<DirectoryStatus> => {
   if (!client) return { state: 'no-client' };
   try {
-    return { state: (await directoryExists(client, path)) ? 'found' : 'not-found' };
+    const { exists, freeSpace } = await checkDirectory(client, path);
+    return exists ? { state: 'found', freeSpace } : { state: 'not-found' };
   } catch (error) {
     return { state: 'error', message: describeTorrentClientError(error) };
   }

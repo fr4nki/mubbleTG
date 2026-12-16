@@ -4,7 +4,7 @@ import { post, sessionCookie, setupApp } from './helpers.ts';
 
 test('with auth disabled every page is open and /login goes home', async () => {
   const app = await setupApp({ enabled: false });
-  assert.equal((await app.request('/settings')).status, 200);
+  assert.equal((await app.request('/connections')).status, 200);
   assert.equal((await app.request('/login')).headers.get('location'), '/');
 });
 
@@ -49,24 +49,24 @@ test('logs in, opens pages with the cookie and logs out', async () => {
   const login = await post(app, '/login', {
     username: 'anton',
     password: 'secret',
-    next: '/settings',
+    next: '/connections',
   });
   assert.equal(login.status, 303);
-  assert.equal(login.headers.get('location'), '/settings');
+  assert.equal(login.headers.get('location'), '/connections');
   assert.match(
     login.headers.get('set-cookie') ?? '',
     /^mubble_session=.+; .*HttpOnly.*SameSite=Lax/,
   );
 
   const cookie = sessionCookie(login);
-  const home = await app.request('/settings', { headers: { Cookie: cookie } });
+  const home = await app.request('/connections', { headers: { Cookie: cookie } });
   assert.equal(home.status, 200);
   assert.match(await home.text(), /anton[\s\S]*Log out/);
 
   const logout = await post(app, '/logout', {}, { Cookie: cookie });
   assert.equal(logout.headers.get('location'), '/login');
-  const after = await app.request('/settings', { headers: { Cookie: cookie } });
-  assert.equal(after.headers.get('location'), '/login?next=%2Fsettings');
+  const after = await app.request('/connections', { headers: { Cookie: cookie } });
+  assert.equal(after.headers.get('location'), '/login?next=%2Fconnections');
 });
 
 test('ignores a next that points to another site', async () => {

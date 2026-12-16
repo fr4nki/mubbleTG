@@ -9,6 +9,8 @@ type FakeTorrent = {
   hash_string: string;
   name: string;
   percent_done: number;
+  rate_download: number;
+  eta: number;
   status: number;
   download_dir: string;
   error: number;
@@ -102,6 +104,8 @@ export const startFakeTransmission = async (options: FakeOptions = {}) => {
           hash_string: hash,
           name: `torrent-${torrents.size + 1}`,
           percent_done: 0,
+          rate_download: 0,
+          eta: -2,
           status: 4,
           download_dir:
             typeof params.download_dir === 'string' ? params.download_dir : DEFAULT_DOWNLOAD_DIR,

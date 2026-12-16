@@ -1,19 +1,26 @@
 import type { AdminsService, AuthService } from '../auth/index.ts';
 import type {
   DestinationsRepository,
+  HistoryRepository,
   SettingsRepository,
   TelegramUsersRepository,
 } from '../database/index.ts';
+import type { HistoryCleanup } from '../history-cleanup/index.ts';
 import type { Logger } from '../logger/index.ts';
 import type { BotInfoResult, SendMessageResult } from '../telegram/index.ts';
-import type { ClientInfo, TorrentClientSettings } from '../torrent-client/index.ts';
+import type {
+  ClientInfo,
+  DirectoryCheck,
+  TorrentClientSettings,
+  TorrentStatus,
+} from '../torrent-client/index.ts';
 
 export type WebAuthDependencies = {
   authService: AuthService | undefined;
   cookieSecure: boolean;
 };
 
-export type SettingsPageDependencies = {
+export type ConnectionsPageDependencies = {
   settings: SettingsRepository;
   getBotInfo: (token: string) => Promise<BotInfoResult>;
   checkTorrentClient: (settings: TorrentClientSettings) => Promise<ClientInfo>;
@@ -21,10 +28,18 @@ export type SettingsPageDependencies = {
   onBotTokenChanged: () => void;
 };
 
+export type HistoryPageDependencies = {
+  history: HistoryRepository;
+  historyCleanup: Pick<HistoryCleanup, 'configure' | 'cleanNow' | 'state'>;
+  settings: SettingsRepository;
+  getTorrents: (client: TorrentClientSettings, hashes: string[]) => Promise<TorrentStatus[]>;
+  logger: Logger;
+};
+
 export type DestinationsPageDependencies = {
   destinations: DestinationsRepository;
   settings: SettingsRepository;
-  directoryExists: (client: TorrentClientSettings, path: string) => Promise<boolean>;
+  checkDirectory: (client: TorrentClientSettings, path: string) => Promise<DirectoryCheck>;
 };
 
 export type TelegramUsersPageDependencies = {
@@ -40,7 +55,8 @@ export type WebAdminsPageDependencies = {
 };
 
 export type WebDependencies = WebAuthDependencies &
-  SettingsPageDependencies &
+  HistoryPageDependencies &
+  ConnectionsPageDependencies &
   DestinationsPageDependencies &
   TelegramUsersPageDependencies &
   Pick<WebAdminsPageDependencies, 'adminsService'> & {

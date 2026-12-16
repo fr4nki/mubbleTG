@@ -1,2 +1,4 @@
 export { createBot } from './bot.ts';
-export type { BotDependencies, BotOptions } from './types.ts';
+export { moveKeyboard } from './helpers.ts';
+export { createMoveMenus } from './move-menus.ts';
+export type { BotDependencies, BotOptions, MoveMenus } from './types.ts';

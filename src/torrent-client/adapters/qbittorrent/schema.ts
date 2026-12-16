@@ -17,6 +17,8 @@ export const TorrentsInfoSchema = z.array(
     name: z.string(),
     state: z.string(),
     progress: z.number(),
+    dlspeed: z.number(),
+    eta: z.number(),
     save_path: z.string(),
   }),
 );

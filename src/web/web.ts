@@ -4,8 +4,9 @@ import { createWebAuth } from './auth/index.ts';
 import { createHealthRoutes } from './health/index.ts';
 import { createErrorHandler, createOriginGuard, createRequestLogger } from './middleware/index.ts';
 import {
+  createConnectionsRoutes,
   createDestinationsRoutes,
-  createSettingsRoutes,
+  createHistoryRoutes,
   createTelegramUsersRoutes,
   createWebAdminsRoutes,
 } from './pages/index.ts';
@@ -21,8 +22,11 @@ export const createApp = ({
   getBotInfo,
   checkTorrentClient,
   onBotTokenChanged,
+  history,
+  historyCleanup,
+  getTorrents,
   destinations,
-  directoryExists,
+  checkDirectory,
   telegramUsers,
   sendMessage,
   adminsService,
@@ -40,11 +44,12 @@ export const createApp = ({
       .route('/', createHealthRoutes(settings))
       .use(webAuth.middleware)
       .route('/', webAuth.routes)
+      .route('/', createHistoryRoutes({ history, historyCleanup, settings, getTorrents, logger }))
       .route(
         '/',
-        createSettingsRoutes({ settings, getBotInfo, checkTorrentClient, onBotTokenChanged }),
+        createConnectionsRoutes({ settings, getBotInfo, checkTorrentClient, onBotTokenChanged }),
       )
-      .route('/', createDestinationsRoutes({ destinations, settings, directoryExists }))
+      .route('/', createDestinationsRoutes({ destinations, settings, checkDirectory }))
       .route('/', createTelegramUsersRoutes({ telegramUsers, settings, sendMessage }))
       .route(
         '/',
@@ -54,6 +59,6 @@ export const createApp = ({
           cookieSecure,
         }),
       )
-      .get('/', (c) => c.redirect('/settings', 303))
+      .get('/', (c) => c.redirect('/history', 303))
   );
 };

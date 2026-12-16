@@ -29,6 +29,8 @@ export const TorrentsStatusSchema = z.record(
     name: z.string(),
     state: z.string(),
     progress: z.number(),
+    download_payload_rate: z.number(),
+    eta: z.number(),
     download_location: z.string(),
     message: z.string(),
   }),

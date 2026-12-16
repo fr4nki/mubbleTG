@@ -41,3 +41,14 @@ test('ignores invalid stored values instead of failing', () => {
   database.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('obsoleteKey', '"x"');
   assert.deepEqual(settings.get(), { telegramBotToken: '123:abc' });
 });
+
+test('stores the history cleanup and refuses to keep nothing', () => {
+  const { settings } = setupSettings();
+  settings.set('historyCleanup', { enabled: true, interval: 'day', keep: 500 });
+  settings.set('historyCleanupLastRunAt', '2026-12-16T10:00:00.000Z');
+  assert.deepEqual(settings.get(), {
+    historyCleanup: { enabled: true, interval: 'day', keep: 500 },
+    historyCleanupLastRunAt: '2026-12-16T10:00:00.000Z',
+  });
+  assert.throws(() => settings.set('historyCleanup', { enabled: true, interval: 'day', keep: 0 }));
+});

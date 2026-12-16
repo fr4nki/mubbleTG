@@ -10,6 +10,9 @@ export const toTorrentStatus = (hash: string, torrent: DelugeTorrent): TorrentSt
     state,
     // Deluge reports percent.
     progress: torrent.progress / 100,
+    downloadSpeed: torrent.download_payload_rate,
+    // 0 when Deluge can't tell.
+    eta: torrent.eta > 0 ? torrent.eta : undefined,
     downloadDir: torrent.download_location,
     // Outside the error state the message is a plain "OK" or a tracker note.
     errorMessage: state === 'error' ? torrent.message : undefined,

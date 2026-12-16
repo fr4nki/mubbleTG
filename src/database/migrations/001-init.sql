@@ -32,6 +32,7 @@ CREATE TABLE history (
   message_id     INTEGER,
   added_at       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   closed_at      TEXT,
+  outcome        TEXT    CHECK (outcome IN ('downloaded', 'removed')),
   reported_error TEXT
 ) STRICT;
 

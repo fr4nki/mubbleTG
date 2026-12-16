@@ -1,5 +1,6 @@
 import { html } from 'hono/html';
 import { type Destination, destinationTitle } from '../../../database/index.ts';
+import { formatBytes } from '../../../format/index.ts';
 import { arrowDownIcon, arrowUpIcon, penLineIcon } from '../../icons/index.ts';
 import { layout } from '../../layout/index.ts';
 import { modal } from '../../modal/index.ts';
@@ -15,7 +16,9 @@ const statusPlaceholder = (id: number) =>
 export const statusValue = (status: DirectoryStatus) => {
   switch (status.state) {
     case 'found':
-      return html`<span><ins>found</ins></span>`;
+      return status.freeSpace === undefined
+        ? html`<span><ins>found</ins></span>`
+        : html`<span><ins>found</ins> · ${formatBytes(status.freeSpace)} free</span>`;
     case 'not-found':
       return html`<span><strong style="${DANGER}">not found</strong></span>`;
     case 'no-client':

@@ -23,7 +23,7 @@ export const createBot = (token: string, deps: BotDependencies, options: BotOpti
   });
 
   bot.use(createStartHandler());
-  bot.use(createTorrentHandler(deps));
+  bot.use(createTorrentHandler({ ...deps, apiRoot, token }));
   bot.use(createChooseFolderHandler({ ...deps, apiRoot, token }));
   bot.use(createMoveHandler(deps));
 

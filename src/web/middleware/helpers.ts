@@ -5,7 +5,7 @@ const QUIET_PATHS = [
   /^\/favicon/,
   /^\/apple-touch-icon\.png$/,
   /^\/manifest\.webmanifest$/,
-  /^\/settings\/status\//,
+  /^\/connections\/status\//,
   /^\/destinations\/\d+\/status$/,
   /^\/health$/,
 ];

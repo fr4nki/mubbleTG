@@ -9,6 +9,8 @@ type FakeTorrent = {
   name: string;
   state: string;
   progress: number;
+  download_payload_rate: number;
+  eta: number;
   download_location: string;
   message: string;
 };
@@ -37,6 +39,8 @@ export const startFakeDeluge = async (options: FakeOptions = {}) => {
       name,
       state: 'Downloading',
       progress: 0,
+      download_payload_rate: 0,
+      eta: 0,
       download_location:
         typeof opts.download_location === 'string' ? opts.download_location : DEFAULT_DOWNLOAD_DIR,
       message: 'OK',

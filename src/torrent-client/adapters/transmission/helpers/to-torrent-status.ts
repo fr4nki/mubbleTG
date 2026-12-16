@@ -7,6 +7,9 @@ export const toTorrentStatus = (torrent: RpcTorrent): TorrentStatus => ({
   name: torrent.name,
   state: mapStatus(torrent.status, torrent.error),
   progress: torrent.percent_done,
+  downloadSpeed: torrent.rate_download,
+  // -1: not downloading, -2: unknown.
+  eta: torrent.eta > 0 ? torrent.eta : undefined,
   downloadDir: torrent.download_dir,
   errorMessage: torrent.error === 0 ? undefined : torrent.error_string,
 });

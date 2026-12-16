@@ -26,7 +26,11 @@ test('stays silent for strangers and group chats', async (t) => {
     messageUpdate({ text: MAGNET }, { chat: { id: -100, type: 'group', title: 'Group' } }),
   );
   await setup.bot.handleUpdate(documentUpdate());
-  assert.equal(setup.calls.length, 1, 'only the allowed user in a private chat gets an answer');
+  assert.equal(
+    setup.callsTo('sendMessage').length,
+    1,
+    'only the allowed user in a private chat gets an answer',
+  );
 });
 
 test('greets on /start and explains what to send otherwise', async (t) => {
@@ -41,19 +45,53 @@ test('greets on /start and explains what to send otherwise', async (t) => {
   );
 });
 
-test('offers the folders under a .torrent file without downloading it yet', async (t) => {
+test('offers the folders under a .torrent file with its size', async (t) => {
   const setup = await setupBot();
   t.after(setup.close);
   await setup.bot.handleUpdate(documentUpdate());
 
   const [reply] = setup.callsTo('sendMessage');
-  assert.equal(reply?.payload.text, BOT_TEXTS.chooseFolder);
+  assert.equal(reply?.payload.text, `${BOT_TEXTS.chooseFolder}\nSize: 4 GB`);
   assert.deepEqual(reply?.payload.reply_parameters, { message_id: 10 });
   assert.deepEqual(
     keyboardOf(reply?.payload ?? {}).map((row) => row.map((button) => button.text)),
     [['Movies'], ['TvShows'], [BOT_TEXTS.cancelButton]],
   );
-  assert.equal(setup.callsTo('getFile').length, 0);
+});
+
+test('shows free space on the folders and marks those the torrent will not fit in', async (t) => {
+  const setup = await setupBot({
+    freeSpace: { '/data/Movies': 1.2 * 1024 ** 4, '/data/TvShows': 2 * 1024 ** 3 },
+  });
+  t.after(setup.close);
+  await setup.bot.handleUpdate(documentUpdate());
+  await setup.bot.handleUpdate(messageUpdate({ text: MAGNET }));
+
+  const [file, magnet] = setup.callsTo('sendMessage');
+  const buttons = (call: typeof file) =>
+    keyboardOf(call?.payload ?? {}).map((row) => row.map((button) => button.text));
+  assert.deepEqual(buttons(file), [
+    ['Movies · 1.2 TB free'],
+    ['⚠️ TvShows · 2 GB free'],
+    [BOT_TEXTS.cancelButton],
+  ]);
+  // A magnet link has no known size: free space only, no warnings and no size line.
+  assert.equal(magnet?.payload.text, BOT_TEXTS.chooseFolder);
+  assert.deepEqual(buttons(magnet), [
+    ['Movies · 1.2 TB free'],
+    ['TvShows · 2 GB free'],
+    [BOT_TEXTS.cancelButton],
+  ]);
+});
+
+test('answers a broken .torrent file right away', async (t) => {
+  const setup = await setupBot({ fileBody: Buffer.from('not bencode') });
+  t.after(setup.close);
+  await setup.bot.handleUpdate(documentUpdate());
+  assert.deepEqual(
+    setup.callsTo('sendMessage').map((call) => call.payload.text),
+    [BOT_TEXTS.invalidTorrent],
+  );
 });
 
 test('rejects files that are not torrents or are too big to download', async (t) => {
@@ -324,11 +362,14 @@ test('Move shows the existing folders and Cancel brings the Move button back', a
     [`moveto:${tvShows}:${HASH}`],
     [`movecancel:${HASH}`],
   ]);
+  // Progress updates pause while the folder buttons are shown.
+  assert.equal(setup.moveMenus.isOpen(HASH), true);
 
   await setup.bot.handleUpdate(pressUpdate(`movecancel:${HASH}`));
   assert.deepEqual(buttonData(setup.callsTo('editMessageReplyMarkup')[1]?.payload), [
     [`move:${HASH}`],
   ]);
+  assert.equal(setup.moveMenus.isOpen(HASH), false);
   assert.deepEqual(setup.moved, []);
 });
 
@@ -338,8 +379,10 @@ test('moves the torrent, updates the history and offers to move it again', async
   await setup.bot.handleUpdate(pressUpdate(folderData(setup, '/data/Movies'), { text: MAGNET }));
   const tvShows = folderData(setup, '/data/TvShows').slice('folder:'.length);
 
+  setup.moveMenus.open(HASH);
   await setup.bot.handleUpdate(pressUpdate(`moveto:${tvShows}:${HASH}`));
 
+  assert.equal(setup.moveMenus.isOpen(HASH), false);
   assert.deepEqual(setup.moved, [{ hash: HASH, downloadDir: '/data/TvShows' }]);
   const [, moved] = setup.callsTo('editMessageText');
   assert.equal(moved?.payload.text, BOT_TEXTS.added('movie', 'TvShows'));

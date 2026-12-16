@@ -1,8 +1,9 @@
-import { InlineKeyboard } from 'grammy';
+import { type Api, InlineKeyboard } from 'grammy';
 import type { Document, MaybeInaccessibleMessage, Message } from 'grammy/types';
-import { type Destination, destinationTitle } from '../database/index.ts';
+import { destinationTitle } from '../database/index.ts';
+import { formatBytes } from '../format/index.ts';
 import { BOT_TEXTS } from '../telegram/index.ts';
-import { TorrentClientError } from '../torrent-client/index.ts';
+import { TorrentClientError, type TorrentSource } from '../torrent-client/index.ts';
 import {
   CANCEL_DATA,
   DEFAULT_FOLDER_DATA,
@@ -12,26 +13,37 @@ import {
   MOVE_DATA_PREFIX,
   MOVE_TO_DATA_PREFIX,
 } from './constants.ts';
-import type { FileLocation } from './types.ts';
+import type { FileLocation, FolderOption } from './types.ts';
 
-export const folderKeyboard = (destinations: Destination[]): InlineKeyboard => {
+export const sizeOf = (source: TorrentSource): number | undefined =>
+  source.kind === 'file' ? source.size : undefined;
+
+const folderButton = ({ destination, freeSpace }: FolderOption, size?: number): string =>
+  BOT_TEXTS.folderButton(
+    destinationTitle(destination),
+    freeSpace === undefined ? undefined : formatBytes(freeSpace),
+    size === undefined || freeSpace === undefined || size <= freeSpace,
+  );
+
+export const folderKeyboard = (folders: FolderOption[], size?: number): InlineKeyboard => {
   const keyboard = new InlineKeyboard();
-  for (const destination of destinations) {
-    keyboard.text(destinationTitle(destination), `${FOLDER_DATA_PREFIX}${destination.id}`).row();
+  for (const folder of folders) {
+    keyboard
+      .text(folderButton(folder, size), `${FOLDER_DATA_PREFIX}${folder.destination.id}`)
+      .row();
   }
-  if (destinations.length === 0)
-    keyboard.text(BOT_TEXTS.defaultFolderButton, DEFAULT_FOLDER_DATA).row();
+  if (folders.length === 0) keyboard.text(BOT_TEXTS.defaultFolderButton, DEFAULT_FOLDER_DATA).row();
   return keyboard.text(BOT_TEXTS.cancelButton, CANCEL_DATA);
 };
 
 export const moveKeyboard = (hash: string): InlineKeyboard =>
   new InlineKeyboard().text(BOT_TEXTS.moveButton, `${MOVE_DATA_PREFIX}${hash}`);
 
-export const moveTargetKeyboard = (destinations: Destination[], hash: string): InlineKeyboard => {
+export const moveTargetKeyboard = (folders: FolderOption[], hash: string): InlineKeyboard => {
   const keyboard = new InlineKeyboard();
-  for (const destination of destinations) {
+  for (const folder of folders) {
     keyboard
-      .text(destinationTitle(destination), `${MOVE_TO_DATA_PREFIX}${destination.id}:${hash}`)
+      .text(folderButton(folder), `${MOVE_TO_DATA_PREFIX}${folder.destination.id}:${hash}`)
       .row();
   }
   return keyboard.text(BOT_TEXTS.cancelButton, `${MOVE_CANCEL_DATA_PREFIX}${hash}`);
@@ -59,6 +71,16 @@ export const downloadFile = async (
   });
   if (!response.ok) throw new Error(`Telegram file download failed with HTTP ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
+};
+
+export const fetchTelegramFile = async (
+  api: Api,
+  fileId: string,
+  location: FileLocation,
+): Promise<Uint8Array> => {
+  const file = await api.getFile(fileId);
+  if (!file.file_path) throw new Error('Telegram returned no file path');
+  return downloadFile(location, file.file_path);
 };
 
 export const describeClientError = (error: unknown): string =>

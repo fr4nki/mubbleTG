@@ -5,10 +5,10 @@ import {
   type TorrentClientSettings,
   type TorrentClientType,
 } from '../../../torrent-client/index.ts';
-import type { SettingsPageDependencies } from '../../types.ts';
+import type { ConnectionsPageDependencies } from '../../types.ts';
 import { describeTorrentClientError } from '../helpers.ts';
 import { CLIENT_LABELS, CLIENT_URL_EXAMPLES } from './constants.ts';
-import type { ConnectionStatus, SettingsPageState, TorrentClientForm } from './types.ts';
+import type { ConnectionStatus, ConnectionsPageState, TorrentClientForm } from './types.ts';
 
 const BOT_ERRORS: Record<Extract<BotInfoResult, { ok: false }>['reason'], string> = {
   invalid: 'Telegram rejected the token',
@@ -70,7 +70,7 @@ export const toTorrentClientSettings = (
 export const stateFromSettings = ({
   telegramBotToken,
   torrentClient,
-}: Settings): SettingsPageState => ({
+}: Settings): ConnectionsPageState => ({
   telegram: { tokenMask: telegramBotToken && maskToken(telegramBotToken) },
   torrentClient: {
     savedUrl: torrentClient?.url,
@@ -101,7 +101,7 @@ export const noticeFromQuery = (query: Record<string, string | undefined>): stri
 
 export const telegramStatus = async (
   token: string | undefined,
-  getBotInfo: SettingsPageDependencies['getBotInfo'],
+  getBotInfo: ConnectionsPageDependencies['getBotInfo'],
 ): Promise<ConnectionStatus> => {
   if (!token) return { state: 'not-configured' };
   const bot = await getBotInfo(token);
@@ -112,7 +112,7 @@ export const telegramStatus = async (
 
 export const torrentClientStatus = async (
   client: TorrentClientSettings | undefined,
-  checkTorrentClient: SettingsPageDependencies['checkTorrentClient'],
+  checkTorrentClient: ConnectionsPageDependencies['checkTorrentClient'],
 ): Promise<ConnectionStatus> => {
   if (!client) return { state: 'not-configured' };
   try {

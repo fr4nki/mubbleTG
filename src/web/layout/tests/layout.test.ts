@@ -54,7 +54,7 @@ test('puts the logo and controls above a divider and the menu below it', async (
   );
   assert.match(
     page,
-    /mubbleTG[\s\S]*<hr>\s*<nav>[\s\S]*href="\/settings"[\s\S]*href="\/web-admins" aria-current="page"/,
+    /mubbleTG[\s\S]*<hr>\s*<nav class="main-nav">[\s\S]*href="\/history"[\s\S]*href="\/connections"[\s\S]*href="\/web-admins" aria-current="page"/,
   );
 });
 
