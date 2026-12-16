@@ -1,6 +1,6 @@
 import { html } from 'hono/html';
 import { logOutIcon } from '../icons/index.ts';
-import { themeSwitcher } from './theme-switcher.ts';
+import { footer } from './footer.ts';
 
 const NAV_ITEMS = [
   { href: '/settings', label: 'Settings' },
@@ -44,20 +44,19 @@ export const layout = (
                   <strong class="brand"><img src="/favicon-192.png" alt="" width="64" height="64">mubbleTG</strong>
                 </li>
               </ul>
-              <ul>
-                <li>${themeSwitcher}</li>
-                ${
-                  username
-                    ? html`<li>${username}</li>
+              ${
+                username
+                  ? html`<ul>
+                      <li>${username}</li>
                       <li>
                         <form method="post" action="/logout">
                           <button type="submit" class="secondary outline small icon" style="margin-bottom: 0"
                             aria-label="Log out" data-tooltip="Log out" data-placement="bottom">${logOutIcon}</button>
                         </form>
-                      </li>`
-                    : ''
-                }
-              </ul>
+                      </li>
+                    </ul>`
+                  : ''
+              }
             </nav>
             <hr>
             <nav>
@@ -72,5 +71,6 @@ export const layout = (
         : ''
     }
     <main class="container">${content}</main>
+    ${footer}
   </body>
 </html>`;
