@@ -24,7 +24,6 @@
   },
   "dependencies": {
     "@hono/node-server": "2.1.12",
-    "@picocss/pico": "2.1.1",
     "grammy": "1.48.0",
     "hono": "5.0.3",
     "htmx.org": "2.0.11",
