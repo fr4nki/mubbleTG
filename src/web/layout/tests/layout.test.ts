@@ -50,11 +50,11 @@ test('puts the logo and controls above a divider and the menu below it', async (
   const page = await render('Title', 'content', { currentPath: '/web-admins' });
   assert.match(
     page,
-    /class="brand"><img src="\/favicon-192\.png" alt="" width="64" height="64">mubbleTG/,
+    /class="brand">\s*<img src="\/favicon-192\.png" alt="" width="64" height="64">\s*<span class="brand-text"><strong>mubbleTG<\/strong><small>Telegram to torrent client bridge<\/small><\/span>/,
   );
   assert.match(
     page,
-    /mubbleTG[\s\S]*<hr>\s*<nav class="main-nav">[\s\S]*href="\/history"[\s\S]*href="\/connections"[\s\S]*href="\/web-admins" aria-current="page"/,
+    /mubbleTG[\s\S]*<hr>\s*<nav class="main-nav">[\s\S]*href="\/torrent-history"[\s\S]*href="\/connections"[\s\S]*href="\/web-admins" aria-current="page"/,
   );
 });
 

@@ -1,25 +1,21 @@
 import { html } from 'hono/html';
 import { logOutIcon } from '../icons/index.ts';
+import { TAGLINE } from './constants.ts';
 import { footer } from './footer.ts';
+import type { LayoutOptions } from './types.ts';
 
 const NAV_ITEMS = [
-  { href: '/history', label: 'History' },
+  { href: '/torrent-history', label: 'Torrent history' },
   { href: '/connections', label: 'Connections' },
   { href: '/destinations', label: 'Destinations' },
-  { href: '/telegram-users', label: 'Telegram users' },
+  { href: '/telegram-users', label: 'Telegram users', countsWaitingRequests: true },
   { href: '/web-admins', label: 'Web admins' },
 ];
-
-type LayoutOptions = {
-  username?: string;
-  currentPath?: string;
-  header?: boolean;
-};
 
 export const layout = (
   title: string,
   content: unknown,
-  { username, currentPath, header = true }: LayoutOptions = {},
+  { username, waitingRequests, currentPath, header = true }: LayoutOptions = {},
 ) =>
   html`<!doctype html>
 <html lang="en">
@@ -42,7 +38,10 @@ export const layout = (
             <nav>
               <ul>
                 <li>
-                  <strong class="brand"><img src="/favicon-192.png" alt="" width="64" height="64">mubbleTG</strong>
+                  <span class="brand">
+                    <img src="/favicon-192.png" alt="" width="64" height="64">
+                    <span class="brand-text"><strong>mubbleTG</strong><small>${TAGLINE}</small></span>
+                  </span>
                 </li>
               </ul>
               ${
@@ -63,11 +62,12 @@ export const layout = (
             <nav class="main-nav">
               <ul>
                 ${NAV_ITEMS.map(
-                  ({ href, label }) =>
-                    html`<li><a href="${href}" ${href === currentPath ? html`aria-current="page"` : ''}>${label}</a></li>`,
+                  ({ href, label, countsWaitingRequests }) =>
+                    html`<li><a href="${href}" ${href === currentPath ? html`aria-current="page"` : ''}>${label}${countsWaitingRequests && waitingRequests ? ` (${waitingRequests})` : ''}</a></li>`,
                 )}
               </ul>
             </nav>
+            <hr>
           </header>`
         : ''
     }

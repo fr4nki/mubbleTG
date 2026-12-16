@@ -173,11 +173,21 @@ export const messageUpdate = (
   return { update_id: updateId, message };
 };
 
-export const commandUpdate = (command: string) =>
-  messageUpdate({
-    text: command,
-    entities: [{ type: 'bot_command', offset: 0, length: command.length }],
-  });
+export const commandUpdate = (command: string, options?: Parameters<typeof messageUpdate>[1]) =>
+  messageUpdate(
+    {
+      text: command,
+      entities: [{ type: 'bot_command', offset: 0, length: command.length }],
+    },
+    options,
+  );
+
+// /start from someone the bot doesn't know, with their name as Telegram shows it.
+export const strangerStart = (sender: Partial<NonNullable<Message['from']>> = {}): Update => {
+  const update = commandUpdate('/start', { from: STRANGER_ID });
+  const message = update.message as NonNullable<Update['message']>;
+  return { ...update, message: { ...message, from: { ...user(STRANGER_ID), ...sender } } };
+};
 
 export const documentUpdate = (document: Partial<NonNullable<Message['document']>> = {}) =>
   messageUpdate({

@@ -17,6 +17,7 @@ Send a torrent to a Telegram bot, tap the folder it belongs in, and your torrent
 - ✅ Spots torrents that are already in the client
 - ✅ A history of everything added through the bot: folder, who sent it, progress and outcome, with an optional automatic cleanup
 - ✅ Answers only the Telegram accounts you allow, and only in private chats
+- ✅ Access requests: someone new sends `/start`, gets no answer, and shows up in the web UI for you to allow or block
 - ✅ Buttons keep working after a restart
 - ✅ A small web UI for the bot, the client connection, folders and users, with no restart needed
 - ✅ Optional login for the web UI, with several admins
@@ -30,11 +31,13 @@ All three clients get the same features, with a few differences listed in [What 
 1. Open [@BotFather](https://t.me/BotFather), send `/newbot` and pick a name and a username for the bot.
 2. Copy the token BotFather gives you.
 3. Open the mubbleTG web UI, go to **Connections → Telegram bot** and paste the token. It's checked with Telegram before it's saved.
-4. Find your Telegram user ID, for example with [@userinfobot](https://t.me/userinfobot).
-5. Add that ID on the **Telegram users** page. If you've already sent `/start` to the bot, it tells you that you have access.
+4. Send `/start` to your bot. It doesn't answer yet, but you show up on the **Telegram users** page as an access request.
+5. Allow the request there. The bot tells you that you have access.
+
+Anyone else you want to let in does the same: they send `/start`, and you allow them. You can also add someone by Telegram ID, which you can find with [@userinfobot](https://t.me/userinfobot).
 
 > [!WARNING]
-> The bot answers only the accounts on the **Telegram users** page, and only in private chats. Anyone else gets no reply at all, so the bot doesn't reveal that it exists.
+> The bot answers only the accounts you allowed on the **Telegram users** page, and only in private chats. Anyone else gets no reply at all, so the bot doesn't reveal that it exists: their `/start` only shows up in the web UI as a request. A blocked account is ignored completely, `/start` included, and is never told about it.
 
 > [!NOTE]
 > The bot uses long polling: Telegram doesn't need to reach your server, so no public address or open port is needed for the bot.
@@ -85,10 +88,10 @@ The URL is the client's API address, not the page you open in the browser. If it
 
 ## The web UI
 
-- **History**, the start page: every torrent added through the bot, newest first, 100 at a time. It shows the folder, who sent it and the status: progress, speed and time left while it downloads (asked of the client when you open the page), then how long it took or that it was removed. Times are shown in your browser's time zone. **Auto cleanup** removes old entries once a day, week or month and keeps the newest ones (1000 by default); it's off until you turn it on, and **Clean up now** does the same at once, after a confirmation. Entries of torrents still downloading are never removed.
+- **Torrent history**, the start page: every torrent added through the bot, newest first, 100 at a time. It shows the folder, who sent it and the status: progress, speed and time left while it downloads (asked of the client when you open the page), then how long it took or that it was removed. Times are shown in your browser's time zone. **Auto cleanup** removes old entries once a day, week or month and keeps the newest ones (1000 by default); it's off until you turn it on, and **Clean up now** does the same at once, after a confirmation. Entries of torrents still downloading are never removed.
 - **Connections**: the bot token and the torrent client connection. Both are checked before they're saved, and the status shows whether they answer right now. When you pick a client, the form shows its URL example and minimum version.
 - **Destinations**: the folders from `DESTINATIONS`, in the order of the bot's buttons. Give each one a label (the folder's name by default) and an optional emoji icon, move them up and down, and see whether each folder exists and how much space is free there. The torrent client checks that from its own side, because it's the one writing there.
-- **Telegram users**: who may use the bot, by Telegram ID.
+- **Telegram users**: who may use the bot. Access requests from `/start` wait at the top, and the menu shows how many: allow one under a name you choose, block it or delete it. Allowed users can be blocked and blocked ones allowed again. Deleting a user or a request lets them ask again with `/start`. Up to 1000 requests can wait; more aren't recorded. You can also add someone by Telegram ID.
 - **Web admins**: who may sign in to the web UI when `AUTH_ENABLED=true`. The main admin comes from environment variables and can't be changed or deleted here.
 
 Tokens, passwords and API keys are never shown in the web UI after they're saved.
@@ -96,8 +99,13 @@ Tokens, passwords and API keys are never shown in the web UI after they're saved
 <table>
   <tr>
     <td width="33%"><img src="assets/screenshots/login.png" width="100%" alt="Sign-in page"></td>
+    <td width="33%"><img src="assets/screenshots/torrent-history.png" width="100%" alt="Torrent history page"></td>
     <td width="33%"><img src="assets/screenshots/connections.png" width="100%" alt="Connections page"></td>
+  </tr>
+  <tr>
     <td width="33%"><img src="assets/screenshots/destinations.png" width="100%" alt="Destinations page"></td>
+    <td width="33%"><img src="assets/screenshots/web-admins.png" width="100%" alt="Web admins page"></td>
+    <td width="33%"></td>
   </tr>
 </table>
 
@@ -155,7 +163,7 @@ To start it, clone this repository, set `PUBLIC_URL` and `DESTINATIONS` in `dock
 docker compose up -d --build
 ```
 
-Then open the web UI, add the bot token and the torrent client on **Connections**, and add yourself on **Telegram users**.
+Then open the web UI and add the bot token and the torrent client on **Connections**. After that, send `/start` to the bot and allow yourself on **Telegram users**.
 
 ## Web UI login
 

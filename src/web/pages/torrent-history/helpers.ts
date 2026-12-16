@@ -1,12 +1,12 @@
 import type { HistoryEntry } from '../../../database/index.ts';
 import type { TorrentStatus } from '../../../torrent-client/index.ts';
-import type { HistoryPageDependencies } from '../../types.ts';
+import type { TorrentHistoryPageDependencies } from '../../types.ts';
 import type { Notice } from './types.ts';
 
 export const entries = (count: number): string => `${count} ${count === 1 ? 'entry' : 'entries'}`;
 
 export const noticeUrl = (notice: Notice, removed: number | undefined): string =>
-  `/history?${new URLSearchParams({ notice, ...(removed !== undefined && { removed: String(removed) }) })}`;
+  `/torrent-history?${new URLSearchParams({ notice, ...(removed !== undefined && { removed: String(removed) }) })}`;
 
 const removedCount = (value: string | undefined): number | undefined =>
   value !== undefined && /^\d{1,9}$/.test(value) ? Number(value) : undefined;
@@ -33,7 +33,7 @@ export const fetchLiveStatuses = async (
     settings,
     getTorrents,
     logger,
-  }: Pick<HistoryPageDependencies, 'settings' | 'getTorrents' | 'logger'>,
+  }: Pick<TorrentHistoryPageDependencies, 'settings' | 'getTorrents' | 'logger'>,
   open: HistoryEntry[],
 ): Promise<Map<string, TorrentStatus>> => {
   const client = settings.get().torrentClient;

@@ -1,7 +1,7 @@
 import { type Context, Hono } from 'hono';
 import { destinationTitle } from '../../../database/index.ts';
 import type { AppEnv, DestinationsPageDependencies } from '../../types.ts';
-import { textField } from '../helpers.ts';
+import { headerOptions, textField } from '../helpers.ts';
 import { directoryStatus, movedOrder, noticeFromQuery, parseId, savedUrl } from './helpers.ts';
 import { EditDestinationFormSchema, MoveDestinationFormSchema } from './schema.ts';
 import type { DestinationsPageState } from './types.ts';
@@ -16,7 +16,7 @@ export const createDestinationsRoutes = ({
 }: DestinationsPageDependencies) => {
   const pageState = (c: Context<AppEnv>): DestinationsPageState => ({
     destinations: destinations.list(),
-    currentUsername: c.get('username'),
+    header: headerOptions(c),
   });
 
   const findDestination = (param: string) => {

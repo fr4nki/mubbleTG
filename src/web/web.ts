@@ -2,12 +2,17 @@ import { Hono } from 'hono';
 import { compress } from 'hono/compress';
 import { createWebAuth } from './auth/index.ts';
 import { createHealthRoutes } from './health/index.ts';
-import { createErrorHandler, createOriginGuard, createRequestLogger } from './middleware/index.ts';
+import {
+  createErrorHandler,
+  createOriginGuard,
+  createRequestLogger,
+  createWaitingRequestsCounter,
+} from './middleware/index.ts';
 import {
   createConnectionsRoutes,
   createDestinationsRoutes,
-  createHistoryRoutes,
   createTelegramUsersRoutes,
+  createTorrentHistoryRoutes,
   createWebAdminsRoutes,
 } from './pages/index.ts';
 import { staticRoutes } from './static/index.ts';
@@ -43,8 +48,12 @@ export const createApp = ({
       .route('/', staticRoutes)
       .route('/', createHealthRoutes(settings))
       .use(webAuth.middleware)
+      .use(createWaitingRequestsCounter(telegramUsers))
       .route('/', webAuth.routes)
-      .route('/', createHistoryRoutes({ history, historyCleanup, settings, getTorrents, logger }))
+      .route(
+        '/',
+        createTorrentHistoryRoutes({ history, historyCleanup, settings, getTorrents, logger }),
+      )
       .route(
         '/',
         createConnectionsRoutes({ settings, getBotInfo, checkTorrentClient, onBotTokenChanged }),
@@ -59,6 +68,6 @@ export const createApp = ({
           cookieSecure,
         }),
       )
-      .get('/', (c) => c.redirect('/history', 303))
+      .get('/', (c) => c.redirect('/torrent-history', 303))
   );
 };

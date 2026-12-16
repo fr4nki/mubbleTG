@@ -1,5 +1,7 @@
 export { initDatabaseOrExit } from './database.ts';
 export type {
+  AccessRequest,
+  AccessRequestResult,
   Admin,
   AdminsRepository,
   Destination,
@@ -19,6 +21,7 @@ export type {
   Settings,
   SettingsRepository,
   TelegramUser,
+  TelegramUserStatus,
   TelegramUsersRepository,
 } from './repositories/index.ts';
 export {
@@ -27,5 +30,7 @@ export {
   destinationTitle,
   HISTORY_CLEANUP_INTERVALS,
   MAX_DESTINATION_LABEL_LENGTH,
+  MAX_TELEGRAM_USER_NAME_LENGTH,
+  MAX_WAITING_REQUESTS,
 } from './repositories/index.ts';
 export type { Database } from './types.ts';

@@ -1,6 +1,9 @@
 CREATE TABLE telegram_users (
   telegram_id INTEGER PRIMARY KEY,
   name        TEXT    NOT NULL,
+  -- The @username from Telegram, known only for someone who asked for access with /start.
+  username    TEXT,
+  status      TEXT    NOT NULL CHECK (status IN ('waiting', 'allowed', 'blocked')),
   created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 ) STRICT;
 

@@ -24,8 +24,12 @@ export type {
 } from './settings/index.ts';
 export { DEFAULT_HISTORY_CLEANUP, HISTORY_CLEANUP_INTERVALS } from './settings/index.ts';
 export type {
+  AccessRequest,
+  AccessRequestResult,
   NewTelegramUser,
   TelegramUser,
+  TelegramUserStatus,
   TelegramUsersRepository,
 } from './telegram-users/index.ts';
+export { MAX_TELEGRAM_USER_NAME_LENGTH, MAX_WAITING_REQUESTS } from './telegram-users/index.ts';
 export type { Repositories } from './types.ts';

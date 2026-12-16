@@ -1,4 +1,5 @@
 import type { Destination } from '../../../database/index.ts';
+import type { HeaderOptions } from '../../layout/index.ts';
 
 export type Direction = 'up' | 'down';
 
@@ -10,7 +11,7 @@ export type DirectoryStatus =
 
 export type DestinationsPageState = {
   destinations: Destination[];
-  currentUsername: string | undefined;
+  header: HeaderOptions;
   notice?: string;
   error?: string;
   editForm?: { id: number; icon: string; label: string; error: string };

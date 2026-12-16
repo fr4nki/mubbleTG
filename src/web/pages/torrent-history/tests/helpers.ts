@@ -22,7 +22,7 @@ export const status = (index: number, fields: Partial<TorrentStatus> = {}): Torr
   ...fields,
 });
 
-export const setupHistoryApp = ({ client = true } = {}) => {
+export const setupTorrentHistoryApp = ({ client = true } = {}) => {
   const database = createTestDatabase();
   const repositories = createRepositories(database, createLogger('silent'));
   repositories.destinations.sync(['/data/Movies']);
@@ -77,7 +77,7 @@ export const setupHistoryApp = ({ client = true } = {}) => {
   return { app, repositories, database, torrents, add };
 };
 
-type App = ReturnType<typeof setupHistoryApp>['app'];
+type App = ReturnType<typeof setupTorrentHistoryApp>['app'];
 
 export const post = (app: App, path: string, fields: Record<string, string> = {}) =>
   app.request(path, {
@@ -86,6 +86,6 @@ export const post = (app: App, path: string, fields: Record<string, string> = {}
     headers: { Origin: ORIGIN },
   });
 
-export const page = async (app: App, path = '/history') => (await app.request(path)).text();
+export const page = async (app: App, path = '/torrent-history') => (await app.request(path)).text();
 
 export const rowCount = (html: string) => (html.match(/<td class="history-name">/g) ?? []).length;

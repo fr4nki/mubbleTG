@@ -12,7 +12,7 @@ import { layout } from '../../layout/index.ts';
 import { modal } from '../../modal/index.ts';
 import { INTERVAL_LABELS } from './constants.ts';
 import { entries } from './helpers.ts';
-import type { HistoryPageState } from './types.ts';
+import type { TorrentHistoryPageState } from './types.ts';
 
 const CLEAN_UP_DIALOG_ID = 'clean-up-dialog';
 
@@ -71,7 +71,7 @@ const progressLoader = (rows: HistoryEntry[]) => {
   const open = rows.filter((entry) => entry.closedAt === undefined);
   if (open.length === 0) return '';
   const ids = open.map((entry) => entry.id).join(',');
-  return html`<tr hidden hx-get="/history/progress?ids=${ids}" hx-trigger="load" hx-swap="none"></tr>`;
+  return html`<tr hidden hx-get="/torrent-history/progress?ids=${ids}" hx-trigger="load" hx-swap="none"></tr>`;
 };
 
 const moreRow = (before: number | undefined) =>
@@ -79,7 +79,7 @@ const moreRow = (before: number | undefined) =>
     ? ''
     : html`<tr id="history-more">
         <td colspan="${COLUMNS}">
-          <button type="button" class="secondary outline small" hx-get="/history/more?before=${before}"
+          <button type="button" class="secondary outline small" hx-get="/torrent-history/more?before=${before}"
             hx-target="#history-more" hx-swap="outerHTML">Show more</button>
         </td>
       </tr>`;
@@ -101,13 +101,13 @@ const cleanUpDialog = ({ settings, prunable }: HistoryCleanupState) =>
   modal({
     id: CLEAN_UP_DIALOG_ID,
     title: `Remove ${entries(prunable)}?`,
-    action: '/history/cleanup-now',
+    action: '/torrent-history/cleanup-now',
     open: false,
     body: html`<p>The newest ${settings.keep} stay, and so do torrents still downloading. This can't be undone.</p>`,
     submit: html`<button type="submit" form="${CLEAN_UP_DIALOG_ID}-form" class="danger">Clean up</button>`,
   });
 
-const cleanupCard = (state: HistoryPageState) => {
+const cleanupCard = (state: TorrentHistoryPageState) => {
   const { cleanup, cleanupForm: failed } = state;
   const enabled = failed?.enabled ?? cleanup.settings.enabled;
   const interval = failed?.interval ?? cleanup.settings.interval;
@@ -115,7 +115,7 @@ const cleanupCard = (state: HistoryPageState) => {
   return html`<article>
     <details class="add-form" ${failed ? 'open' : ''}>
       <summary><strong>Auto cleanup</strong>: ${cleanupSummary(cleanup)}</summary>
-      <form method="post" action="/history/cleanup">
+      <form method="post" action="/torrent-history/cleanup">
         <label>
           <input type="checkbox" role="switch" name="enabled" ${enabled ? 'checked' : ''}>
           Remove old entries automatically
@@ -150,10 +150,10 @@ const cleanupCard = (state: HistoryPageState) => {
   </article>`;
 };
 
-export const historyPage = (state: HistoryPageState) =>
+export const torrentHistoryPage = (state: TorrentHistoryPageState) =>
   layout(
-    'History',
-    html`<h1>History</h1>
+    'Torrent history',
+    html`<h1>Torrent history</h1>
       <p>Every torrent added through the bot, newest first.</p>
       ${state.notice ? html`<p role="status"><ins>${state.notice}</ins></p>` : ''}
       ${cleanupCard(state)}
@@ -168,5 +168,5 @@ export const historyPage = (state: HistoryPageState) =>
         </table>
       </div>
       <script src="/static/local-time.js" defer></script>`,
-    { username: state.currentUsername, currentPath: '/history' },
+    { ...state.header, currentPath: '/torrent-history' },
   );

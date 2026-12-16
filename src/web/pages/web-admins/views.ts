@@ -40,7 +40,7 @@ const adminActions = (admin: AdminSummary, index: number, state: WebAdminsPageSt
   const deleteDialogId = `delete-dialog-${index}`;
   const passwordError =
     state.passwordForm?.username === admin.username ? state.passwordForm.error : undefined;
-  const canDelete = admin.username !== state.currentUsername;
+  const canDelete = admin.username !== state.header.username;
 
   return html`<div class="actions">
       <button type="button" class="secondary outline small" commandfor="${passwordDialogId}" command="show-modal">Change password</button>
@@ -62,7 +62,7 @@ const adminRow = (admin: AdminSummary, index: number, state: WebAdminsPageState)
         : ''
     }
     ${admin.username}
-    ${admin.username === state.currentUsername ? html`<small>(you)</small>` : ''}
+    ${admin.username === state.header.username ? html`<small>(you)</small>` : ''}
   </td>
   <td>${formatDate(admin.createdAt)}</td>
   <td>${adminActions(admin, index, state)}</td>
@@ -103,5 +103,5 @@ export const webAdminsPage = (state: WebAdminsPageState) =>
         </tbody>
       </table>
       ${addFormCard('Add web admin', state.admins.length === 0 || state.createForm !== undefined, createForm(state.createForm))}`,
-    { username: state.currentUsername, currentPath: '/web-admins' },
+    { ...state.header, currentPath: '/web-admins' },
   );

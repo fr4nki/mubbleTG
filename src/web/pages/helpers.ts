@@ -1,5 +1,13 @@
+import type { Context } from 'hono';
 import { html } from 'hono/html';
 import { TorrentClientError } from '../../torrent-client/index.ts';
+import type { HeaderOptions } from '../layout/index.ts';
+import type { AppEnv } from '../types.ts';
+
+export const headerOptions = (c: Context<AppEnv>): HeaderOptions => ({
+  username: c.get('username'),
+  waitingRequests: c.get('waitingRequests'),
+});
 
 export const formatDate = (iso: string): string => iso.slice(0, 10);
 

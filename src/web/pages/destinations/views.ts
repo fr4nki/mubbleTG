@@ -107,5 +107,5 @@ export const destinationsPage = (state: DestinationsPageState) =>
           ${state.destinations.map((destination, index) => destinationRow(destination, index, state))}
         </tbody>
       </table>`,
-    { username: state.currentUsername, currentPath: '/destinations' },
+    { ...state.header, currentPath: '/destinations' },
   );

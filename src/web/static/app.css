@@ -48,7 +48,18 @@ dialog > article > footer button[type="submit"] {
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.875rem;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  line-height: 1.25;
+}
+
+.brand-text small {
+  color: var(--pico-muted-color);
 }
 
 button.icon,

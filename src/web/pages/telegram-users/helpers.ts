@@ -30,6 +30,10 @@ export const noticeFromQuery = (query: Record<string, string | undefined>): stri
       return `Telegram user renamed to ${name}`;
     case 'user-removed':
       return `Telegram user ${name} removed`;
+    case 'user-allowed':
+      return `Telegram user ${name} allowed${addedSuffix(query.notified)}`;
+    case 'user-blocked':
+      return `Telegram user ${name} blocked: the bot ignores them now`;
     default:
       return undefined;
   }

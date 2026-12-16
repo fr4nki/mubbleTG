@@ -1,6 +1,6 @@
 import { html } from 'hono/html';
 import type { TorrentClientType } from '../../../torrent-client/index.ts';
-import { layout } from '../../layout/index.ts';
+import { type HeaderOptions, layout } from '../../layout/index.ts';
 import {
   CLIENT_LABELS,
   CLIENT_TYPES,
@@ -121,7 +121,7 @@ const torrentClientSection = (client: ConnectionsPageState['torrentClient']) => 
   ${collapsible(Boolean(client.savedUrl), Boolean(client.error), 'Change connection', torrentClientForm(client))}
 </article>`;
 
-export const connectionsPage = (state: ConnectionsPageState, username: string | undefined) =>
+export const connectionsPage = (state: ConnectionsPageState, header: HeaderOptions) =>
   layout(
     'Connections',
     html`<h1>Connections</h1>
@@ -132,5 +132,5 @@ export const connectionsPage = (state: ConnectionsPageState, username: string | 
       ${state.notice ? html`<p role="status"><ins>${state.notice}</ins></p>` : ''}
       ${telegramSection(state.telegram)}
       ${torrentClientSection(state.torrentClient)}`,
-    { username, currentPath: '/connections' },
+    { ...header, currentPath: '/connections' },
   );

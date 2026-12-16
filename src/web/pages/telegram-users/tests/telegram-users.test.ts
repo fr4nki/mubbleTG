@@ -163,3 +163,130 @@ test('shows the add form open only while the list is empty or after an error', a
   const failed = await post(app, '/telegram-users', { telegramId: 'abc', name: 'A' });
   assert.match(await failed.text(), openForm);
 });
+
+const request = { telegramId: 7, name: 'Maria Ivanova', username: 'maria' };
+
+test('shows access requests above the users and counts them in the menu on every page', async () => {
+  const { app, telegramUsers } = setupTelegramUsersApp();
+  telegramUsers.save({ telegramId: 42, name: 'Anton' });
+  telegramUsers.request(request);
+  telegramUsers.request({ telegramId: 8, name: 'Bob', username: undefined });
+
+  const html = await page(app);
+  assert.match(
+    html,
+    /<h2>Access requests<\/h2>[\s\S]*<code>7<\/code>[\s\S]*<h2>Users<\/h2>[\s\S]*<code>42<\/code>/,
+  );
+  assert.match(html, /Maria Ivanova \(<a href="https:\/\/t.me\/maria"[^>]*>@maria<\/a>\)/);
+  assert.match(html, /commandfor="allow-request-0" command="show-modal">Allow<\/button>/);
+  assert.match(
+    html,
+    /<dialog\s+id="allow-request-0">[\s\S]*?action="\/telegram-users\/7\/allow"[\s\S]*?value="Maria Ivanova"/,
+  );
+  assert.match(html, /<dialog\s+id="block-request-0">[\s\S]*?action="\/telegram-users\/7\/block"/);
+  assert.match(html, /<dialog\s+id="delete-request-1">[\s\S]*?Delete the request from Bob\?/);
+  assert.match(html, />Telegram users \(2\)<\/a>/);
+  assert.match(await page(app, '/torrent-history'), />Telegram users \(2\)<\/a>/);
+  // The users table holds only the decided ones.
+  assert.match(html, /<td>Allowed<\/td>/);
+});
+
+test('allows a request under the chosen name and tells them in Telegram', async () => {
+  const { app, telegramUsers, sentMessages } = setupTelegramUsersApp({ botToken: BOT_TOKEN });
+  telegramUsers.request(request);
+
+  const response = await post(app, '/telegram-users/7/allow', { name: 'Wife' });
+  assert.equal(
+    response.headers.get('location'),
+    '/telegram-users?notice=user-allowed&name=Wife&notified=sent',
+  );
+  assert.equal(telegramUsers.isAllowed(7), true);
+  assert.equal(telegramUsers.get(7)?.name, 'Wife');
+  assert.deepEqual(sentMessages, [{ token: BOT_TOKEN, chatId: 7, text: BOT_TEXTS.accessGranted }]);
+
+  const html = await page(app, response.headers.get('location') ?? '');
+  assert.match(html, /Telegram user Wife allowed and notified in Telegram/);
+  assert.doesNotMatch(html, /Access requests/);
+  assert.match(html, />Telegram users<\/a>/);
+});
+
+test('reopens the Allow dialog when the name is empty', async () => {
+  const { app, telegramUsers } = setupTelegramUsersApp();
+  telegramUsers.request(request);
+  const response = await post(app, '/telegram-users/7/allow', { name: '  ' });
+  assert.equal(response.status, 422);
+  assert.match(await response.text(), /<dialog\s+id="allow-request-0" open>[\s\S]*?Enter a name/);
+  assert.equal(telegramUsers.get(7)?.status, 'waiting');
+});
+
+test('blocks a request without a word to them, and allows them later', async () => {
+  const { app, telegramUsers, sentMessages } = setupTelegramUsersApp({ botToken: BOT_TOKEN });
+  telegramUsers.request(request);
+
+  const blocked = await post(app, '/telegram-users/7/block');
+  assert.equal(
+    blocked.headers.get('location'),
+    '/telegram-users?notice=user-blocked&name=Maria+Ivanova',
+  );
+  assert.equal(telegramUsers.get(7)?.status, 'blocked');
+  assert.deepEqual(sentMessages, []);
+
+  const html = await page(app, blocked.headers.get('location') ?? '');
+  assert.match(html, /Telegram user Maria Ivanova blocked: the bot ignores them now/);
+  assert.match(html, /<td>Blocked<\/td>/);
+  assert.match(html, /commandfor="allow-dialog-0" command="show-modal">Allow<\/button>/);
+  assert.match(html, /<dialog\s+id="delete-dialog-0">[\s\S]*?The block goes with it/);
+
+  // A blocked user keeps their name when allowed again.
+  const allowed = await post(app, '/telegram-users/7/allow');
+  assert.equal(
+    allowed.headers.get('location'),
+    '/telegram-users?notice=user-allowed&name=Maria+Ivanova&notified=sent',
+  );
+  assert.equal(telegramUsers.isAllowed(7), true);
+  assert.equal(sentMessages.length, 1);
+});
+
+test('blocks an allowed user, whose rename keeps them blocked', async () => {
+  const { app, telegramUsers, sentMessages } = setupTelegramUsersApp({ botToken: BOT_TOKEN });
+  telegramUsers.save({ telegramId: 42, name: 'Anton' });
+  assert.match(
+    await page(app),
+    /<dialog\s+id="block-dialog-0">[\s\S]*?Block Anton\?[\s\S]*?stop accepting torrents/,
+  );
+
+  await post(app, '/telegram-users/42/block');
+  await post(app, '/telegram-users/42/rename', { name: 'Anton K' });
+  assert.equal(telegramUsers.get(42)?.status, 'blocked');
+  assert.equal(telegramUsers.get(42)?.name, 'Anton K');
+  assert.deepEqual(sentMessages, []);
+
+  assert.equal((await post(app, '/telegram-users/7/block')).status, 404);
+  assert.equal((await post(app, '/telegram-users/7/allow')).status, 404);
+});
+
+test('adding someone by hand allows a waiting or blocked ID under the typed name', async () => {
+  const { app, telegramUsers } = setupTelegramUsersApp();
+  telegramUsers.request(request);
+  telegramUsers.request({ telegramId: 8, name: 'Bob', username: undefined });
+  telegramUsers.setStatus(8, 'blocked');
+
+  const cases: [number, string][] = [
+    [7, 'Wife'],
+    [8, 'Bob B'],
+  ];
+  for (const [telegramId, name] of cases) {
+    const response = await post(app, '/telegram-users', { telegramId: String(telegramId), name });
+    assert.equal(response.status, 303);
+    assert.equal(telegramUsers.get(telegramId)?.status, 'allowed');
+    assert.equal(telegramUsers.get(telegramId)?.name, name);
+  }
+});
+
+test('deletes a request, so a new /start can ask again', async () => {
+  const { app, telegramUsers } = setupTelegramUsersApp();
+  telegramUsers.request(request);
+  await post(app, '/telegram-users/7/delete');
+  assert.equal(telegramUsers.get(7), undefined);
+  assert.equal(telegramUsers.request(request), 'recorded');
+});

@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { TorrentClientSettingsSchema } from '../../../torrent-client/index.ts';
 import type { AppEnv, ConnectionsPageDependencies } from '../../types.ts';
-import { describeTorrentClientError } from '../helpers.ts';
+import { describeTorrentClientError, headerOptions } from '../helpers.ts';
 import {
   describeBotError,
   invalidUrlError,
@@ -26,7 +26,7 @@ export const createConnectionsRoutes = ({
       c.html(
         connectionsPage(
           { ...stateFromSettings(settings.get()), notice: noticeFromQuery(c.req.query()) },
-          c.get('username'),
+          headerOptions(c),
         ),
       ),
     )
@@ -47,7 +47,7 @@ export const createConnectionsRoutes = ({
       if (!form.success) {
         const error = form.error.issues[0]?.message;
         return c.html(
-          connectionsPage({ ...state, telegram: { ...state.telegram, error } }, c.get('username')),
+          connectionsPage({ ...state, telegram: { ...state.telegram, error } }, headerOptions(c)),
           422,
         );
       }
@@ -56,7 +56,7 @@ export const createConnectionsRoutes = ({
       if (!bot.ok) {
         const error = describeBotError(bot.reason);
         return c.html(
-          connectionsPage({ ...state, telegram: { ...state.telegram, error } }, c.get('username')),
+          connectionsPage({ ...state, telegram: { ...state.telegram, error } }, headerOptions(c)),
           422,
         );
       }
@@ -82,7 +82,7 @@ export const createConnectionsRoutes = ({
         c.html(
           connectionsPage(
             { ...state, torrentClient: { ...state.torrentClient, values, error } },
-            c.get('username'),
+            headerOptions(c),
           ),
           422,
         );

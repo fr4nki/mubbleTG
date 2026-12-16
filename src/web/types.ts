@@ -28,7 +28,7 @@ export type ConnectionsPageDependencies = {
   onBotTokenChanged: () => void;
 };
 
-export type HistoryPageDependencies = {
+export type TorrentHistoryPageDependencies = {
   history: HistoryRepository;
   historyCleanup: Pick<HistoryCleanup, 'configure' | 'cleanNow' | 'state'>;
   settings: SettingsRepository;
@@ -55,7 +55,7 @@ export type WebAdminsPageDependencies = {
 };
 
 export type WebDependencies = WebAuthDependencies &
-  HistoryPageDependencies &
+  TorrentHistoryPageDependencies &
   ConnectionsPageDependencies &
   DestinationsPageDependencies &
   TelegramUsersPageDependencies &
@@ -67,5 +67,7 @@ export type WebDependencies = WebAuthDependencies &
 export type AppEnv = {
   Variables: {
     username: string | undefined;
+    // Set for every page after sign-in: the menu shows it next to Telegram users.
+    waitingRequests: number | undefined;
   };
 };

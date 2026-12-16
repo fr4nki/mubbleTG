@@ -1,6 +1,7 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { readSessionCookie } from '../../auth/index.ts';
 import type { AppEnv, WebAdminsPageDependencies } from '../../types.ts';
+import { headerOptions } from '../helpers.ts';
 import { describeAdminFailure, noticeFromQuery } from './helpers.ts';
 import { ChangePasswordFormSchema, NewAdminFormSchema } from './schema.ts';
 import type { WebAdminsPageState } from './types.ts';
@@ -11,17 +12,15 @@ export const createWebAdminsRoutes = ({
   authEnabled,
   cookieSecure,
 }: WebAdminsPageDependencies) => {
-  const pageState = (currentUsername: string | undefined): WebAdminsPageState => ({
+  const pageState = (c: Context<AppEnv>): WebAdminsPageState => ({
     admins: adminsService.list(),
-    currentUsername,
+    header: headerOptions(c),
     authEnabled,
   });
 
   return new Hono<AppEnv>()
     .get('/web-admins', (c) =>
-      c.html(
-        webAdminsPage({ ...pageState(c.get('username')), notice: noticeFromQuery(c.req.query()) }),
-      ),
+      c.html(webAdminsPage({ ...pageState(c), notice: noticeFromQuery(c.req.query()) })),
     )
 
     .post('/web-admins', async (c) => {
@@ -35,10 +34,7 @@ export const createWebAdminsRoutes = ({
         : form.error.issues[0]?.message;
 
       if (error) {
-        return c.html(
-          webAdminsPage({ ...pageState(c.get('username')), createForm: { username, error } }),
-          422,
-        );
+        return c.html(webAdminsPage({ ...pageState(c), createForm: { username, error } }), 422);
       }
       const query = new URLSearchParams({ notice: 'admin-created', username });
       return c.redirect(`/web-admins?${query}`, 303);
@@ -54,10 +50,7 @@ export const createWebAdminsRoutes = ({
         : form.error.issues[0]?.message;
 
       if (error) {
-        return c.html(
-          webAdminsPage({ ...pageState(c.get('username')), passwordForm: { username, error } }),
-          422,
-        );
+        return c.html(webAdminsPage({ ...pageState(c), passwordForm: { username, error } }), 422);
       }
       const query = new URLSearchParams({ notice: 'password-changed', username });
       return c.redirect(`/web-admins?${query}`, 303);
@@ -69,7 +62,7 @@ export const createWebAdminsRoutes = ({
       if (!result.ok) {
         return c.html(
           webAdminsPage({
-            ...pageState(c.get('username')),
+            ...pageState(c),
             error: describeAdminFailure(result.reason),
           }),
           result.reason === 'not-found' ? 404 : 403,

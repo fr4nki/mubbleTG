@@ -1,9 +1,14 @@
 import { z } from 'zod';
+import { MAX_TELEGRAM_USER_NAME_LENGTH } from '../../../database/index.ts';
 
 // Bot API: user IDs have at most 52 significant bits.
 const MAX_TELEGRAM_ID = 2 ** 52 - 1;
 
-const name = z.string().trim().min(1, 'Enter a name').max(64, 'Name: up to 64 characters');
+const name = z
+  .string()
+  .trim()
+  .min(1, 'Enter a name')
+  .max(MAX_TELEGRAM_USER_NAME_LENGTH, `Name: up to ${MAX_TELEGRAM_USER_NAME_LENGTH} characters`);
 
 export const NewTelegramUserFormSchema = z.object({
   telegramId: z
@@ -20,3 +25,6 @@ export const NewTelegramUserFormSchema = z.object({
 });
 
 export const RenameTelegramUserFormSchema = z.object({ name });
+
+// An access request is allowed under a name that can be changed in its dialog; a blocked user keeps theirs.
+export const AllowTelegramUserFormSchema = z.object({ name: name.optional() });

@@ -12,6 +12,7 @@ import {
   pressUpdate,
   STRANGER_ID,
   setupBot,
+  strangerStart,
   USER_ID,
 } from './helpers.ts';
 
@@ -31,6 +32,42 @@ test('stays silent for strangers and group chats', async (t) => {
     1,
     'only the allowed user in a private chat gets an answer',
   );
+});
+
+test("records a stranger's /start as an access request without answering", async (t) => {
+  const setup = await setupBot();
+  t.after(setup.close);
+  await setup.bot.handleUpdate(
+    strangerStart({ first_name: 'Maria', last_name: 'Ivanova', username: 'maria' }),
+  );
+  await setup.bot.handleUpdate(strangerStart({ first_name: 'Someone else' }));
+  await setup.bot.handleUpdate(messageUpdate({ text: MAGNET }, { from: STRANGER_ID }));
+
+  assert.deepEqual(setup.calls, []);
+  const request = setup.repositories.telegramUsers.get(STRANGER_ID);
+  assert.equal(request?.status, 'waiting');
+  assert.equal(request?.name, 'Maria Ivanova');
+  assert.equal(request?.username, 'maria');
+  assert.equal(setup.repositories.telegramUsers.countWaiting(), 1);
+});
+
+test('ignores a blocked user completely, /start included, and groups as before', async (t) => {
+  const setup = await setupBot();
+  t.after(setup.close);
+  setup.repositories.telegramUsers.setStatus(USER_ID, 'blocked');
+  await setup.bot.handleUpdate(commandUpdate('/start'));
+  await setup.bot.handleUpdate(messageUpdate({ text: MAGNET }));
+  // Nor is a stranger's /start in a group a request.
+  await setup.bot.handleUpdate(
+    commandUpdate('/start', {
+      from: STRANGER_ID,
+      chat: { id: -100, type: 'group', title: 'Group' },
+    }),
+  );
+
+  assert.deepEqual(setup.calls, []);
+  assert.equal(setup.repositories.telegramUsers.get(USER_ID)?.status, 'blocked');
+  assert.equal(setup.repositories.telegramUsers.countWaiting(), 0);
 });
 
 test('greets on /start and explains what to send otherwise', async (t) => {

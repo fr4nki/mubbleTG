@@ -1,6 +1,7 @@
 import { Bot } from 'grammy';
 import { DEFAULT_API_ROOT } from './constants.ts';
 import {
+  createAccessGate,
   createChooseFolderHandler,
   createMoveHandler,
   createStartHandler,
@@ -15,12 +16,7 @@ export const createBot = (token: string, deps: BotDependencies, options: BotOpti
     ...(options.botInfo && { botInfo: options.botInfo }),
   });
 
-  // Strangers and group chats get no answer at all, so the bot doesn't reveal it exists.
-  bot.use(async (ctx, next) => {
-    if (ctx.chat?.type === 'private' && ctx.from && deps.telegramUsers.isAllowed(ctx.from.id)) {
-      await next();
-    }
-  });
+  bot.use(createAccessGate(deps));
 
   bot.use(createStartHandler());
   bot.use(createTorrentHandler({ ...deps, apiRoot, token }));
